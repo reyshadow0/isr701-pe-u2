@@ -1,0 +1,201 @@
+\documentclass[11pt,a4paper]{article}
+
+\newcommand{\codigoactividad}{GA-SUM-03 / PE-U2}
+\newcommand{\nombreactividad}{Contenerización y despliegue de microservicios}
+\newcommand{\repositorio}{https://github.com/reyshadow0/isr701-pe-u2}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xltabular}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{tikz}
+% «babel» evita el choque entre TikZ y los atajos < > del español de babel.
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,babel}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{referencias.bib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\graphicspath{{figuras/}}
+% Rutas largas en \texttt no se cortan: se deja más margen al justificar para evitar desbordes.
+\setlength{\emergencystretch}{3em}
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+
+% ---------- Código ----------
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny,
+  showstringspaces=false,
+  columns=fullflexible,
+  extendedchars=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {¿}{{?`}}1 {¡}{{!`}}1
+}
+\lstdefinelanguage{yaml}{
+  keywords={true,false,null},
+  sensitive=false,
+  comment=[l]{\#},
+  morestring=[b]",
+  morestring=[b]'
+}
+\lstdefinelanguage{docker}{
+  keywords={FROM,AS,WORKDIR,COPY,RUN,USER,EXPOSE,HEALTHCHECK,CMD,ENTRYPOINT,ENV,ARG},
+  sensitive=true,
+  comment=[l]{\#},
+  morestring=[b]"
+}
+\renewcommand{\lstlistingname}{Código}
+
+% ---------- Partes de cada integrante ----------
+% Cada sección vive en su propio archivo de secciones/. Si todavía no está, el PDF compila igual
+% y muestra en rojo qué falta.
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE: #1]}}}
+% Cada sección se incluye con \InputIfFileExists{secciones/X}{}{\falta{X}}, escrito completo para que
+% scripts\verificar-referencias.ps1 encuentre las citas de todas las secciones.
+\newcommand{\falta}[1]{\pendiente{falta secciones/#1}}
+% Tablas y figuras generadas por analysis/analizar.py (nunca a mano).
+\newcommand{\tablagenerada}[1]{\InputIfFileExists{tablas/#1}{}{\pendiente{falta tablas/#1: correr python analysis/analizar.py}}}
+\newcommand{\figuragenerada}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{figuras/#1}{\includegraphics[width=#2\textwidth]{#1}}{\pendiente{falta figuras/#1: correr python analysis/analizar.py}}
+    \caption{#3}
+    \label{fig:#1}
+  \end{figure}}
+
+\hypersetup{pdftitle={\codigoactividad: \nombreactividad}}
+
+\begin{document}
+
+% ======================= Carátula con roles =======================
+\begin{titlepage}
+  \centering
+  {\large\bfseries UNIVERSIDAD TÉCNICA ESTATAL DE QUEVEDO\par}
+  \vspace{0.3cm}
+  {Facultad de Ciencias de la Computación\par}
+  {Carrera de Software\par}
+  \vspace{2cm}
+  {\large Aplicaciones Distribuidas (ISR-701)\par}
+  \vspace{1.2cm}
+  {\Large\bfseries \codigoactividad\par}
+  \vspace{0.4cm}
+  {\LARGE\bfseries \nombreactividad\par}
+  \vspace{0.4cm}
+  {\large Práctica Experimental de la Unidad 2 · Grupo CLQR\par}
+  \vspace{1.5cm}
+  \begin{tabular}{ll}
+    \toprule
+    \textbf{Integrante} & \textbf{Rol en esta práctica} \\
+    \midrule
+    Castro Coello Mario Sebastián      & Coordinación, compose y experimento B2 \\
+    Loor Suárez Steffanny del Rocío    & resource-service, Dockerfile y experimento B1 \\
+    Quintero Rico Luis David           & auth-service, notification-service y Postman \\
+    Rivas Piloso Dayver Yahir          & Gateway Nginx, experimento B3 y análisis \\
+    \bottomrule
+  \end{tabular}
+  \vfill
+  {Docente: Ing. Gleiston Guerrero Ulloa, PhD\par}
+  {Séptimo nivel · Paralelo B · Periodo 2026--2027 SPA\par}
+  \vspace{0.3cm}
+  {Repositorio: \url{\repositorio}\par}
+  \vspace{0.3cm}
+  {Quevedo, diciembre de 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ======================= Cuerpo =======================
+\section{Introducción y objetivo}
+\InputIfFileExists{secciones/01-introduccion}{}{\falta{01-introduccion}}
+
+\section{Fundamento teórico}
+\label{sec:fundamento}
+\InputIfFileExists{secciones/02a-evolucion}{}{\falta{02a-evolucion}}
+\InputIfFileExists{secciones/02b-patrones}{}{\falta{02b-patrones}}
+\InputIfFileExists{secciones/02c-rest-jwt}{}{\falta{02c-rest-jwt}}
+\InputIfFileExists{secciones/02d-contenedores}{}{\falta{02d-contenedores}}
+
+\section{Hipótesis (escritas antes de medir)}
+\label{sec:hipotesis}
+\InputIfFileExists{secciones/03a-hipotesis-b1}{}{\falta{03a-hipotesis-b1}}
+\InputIfFileExists{secciones/03b-hipotesis-b2}{}{\falta{03b-hipotesis-b2}}
+\InputIfFileExists{secciones/03c-hipotesis-b3}{}{\falta{03c-hipotesis-b3}}
+
+\section{Arquitectura desplegada}
+\label{sec:arquitectura}
+\InputIfFileExists{secciones/04-arquitectura}{}{\falta{04-arquitectura}}
+
+\section{Implementación}
+\label{sec:implementacion}
+\InputIfFileExists{secciones/05a-resource-contrato}{}{\falta{05a-resource-contrato}}
+\InputIfFileExists{secciones/05b-auth-notificaciones}{}{\falta{05b-auth-notificaciones}}
+\InputIfFileExists{secciones/05c-gateway}{}{\falta{05c-gateway}}
+
+\section{Dockerfile explicado línea por línea}
+\label{sec:dockerfile}
+\InputIfFileExists{secciones/06-dockerfile}{}{\falta{06-dockerfile}}
+
+\section{Docker Compose explicado línea por línea}
+\label{sec:compose}
+\InputIfFileExists{secciones/07-compose}{}{\falta{07-compose}}
+
+\section{Pruebas funcionales con Postman}
+\label{sec:pruebas}
+\InputIfFileExists{secciones/08-pruebas}{}{\falta{08-pruebas}}
+
+\section{Protocolo experimental}
+\label{sec:protocolo}
+\InputIfFileExists{secciones/09-protocolo}{}{\falta{09-protocolo}}
+
+\section{Resultados}
+\label{sec:resultados}
+\InputIfFileExists{secciones/10a-resultados-b1}{}{\falta{10a-resultados-b1}}
+\InputIfFileExists{secciones/10b-resultados-b2}{}{\falta{10b-resultados-b2}}
+\InputIfFileExists{secciones/10c-resultados-b3}{}{\falta{10c-resultados-b3}}
+
+\section{Discusión}
+\label{sec:discusion}
+\InputIfFileExists{secciones/11a-bd-por-servicio}{}{\falta{11a-bd-por-servicio}}
+\InputIfFileExists{secciones/11b-circuit-breaker}{}{\falta{11b-circuit-breaker}}
+\InputIfFileExists{secciones/11c-gateway-cuello}{}{\falta{11c-gateway-cuello}}
+\InputIfFileExists{secciones/11d-replicas}{}{\falta{11d-replicas}}
+\InputIfFileExists{secciones/11e-amenazas}{}{\falta{11e-amenazas}}
+\InputIfFileExists{secciones/11f-transparencias}{}{\falta{11f-transparencias}}
+
+\section{Conclusiones}
+\label{sec:conclusiones}
+\InputIfFileExists{secciones/12a-conclusiones-b1}{}{\falta{12a-conclusiones-b1}}
+\InputIfFileExists{secciones/12b-conclusiones-b2}{}{\falta{12b-conclusiones-b2}}
+\InputIfFileExists{secciones/12c-conclusiones-b3}{}{\falta{12c-conclusiones-b3}}
+\InputIfFileExists{secciones/12d-conclusiones-pruebas}{}{\falta{12d-conclusiones-pruebas}}
+
+\section{Tabla de aportes}
+\label{sec:aportes}
+\InputIfFileExists{secciones/13-aportes}{}{\falta{13-aportes}}
+
+\section{Declaración de uso de inteligencia artificial}
+\label{sec:ia}
+\InputIfFileExists{secciones/14-declaracion-ia}{}{\falta{14-declaracion-ia}}
+
+\printbibliography[heading=bibintoc,title={Referencias}]
+
+\end{document}

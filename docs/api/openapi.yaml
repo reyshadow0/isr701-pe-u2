@@ -1,0 +1,1078 @@
+openapi: 3.0.3
+info:
+  title: API de Solicitudes y documentos
+  version: 1.0.0
+  description: |
+    Contrato del microservicio **Solicitudes y documentos** del Sistema de gestión de
+    pre-sustentaciones (UTEQ). Es el servicio principal del C4 de nivel 3 de FORM-TL-02: lleva el
+    expediente de cada estudiante (solicitud, estado, versiones del informe en PDF y reporte de
+    similitud de URKUND) y atiende HU-01 a HU-05, HU-10 y HU-12.
+
+    - Todas las rutas pasan por el API Gateway con el prefijo `/api/v1` y exigen un JWT emitido por el
+      servicio de Usuarios (`Authorization: Bearer <token>`). El rol del usuario va en el token.
+    - Todos los errores usan el mismo formato, `Problema`, basado en RFC 9457
+      (`application/problem+json`).
+    - Los listados se paginan con `pagina` (desde 0) y `tamano` (de 1 a 50).
+  contact:
+    name: Equipo CLQR (Aplicaciones Distribuidas ISR-701, UTEQ)
+    url: https://github.com/reyshadow0/isr701-form-tl-03
+servers:
+  - url: http://localhost:8080/api/v1
+    description: API Gateway en el entorno local (docker compose)
+tags:
+  - name: Solicitudes
+    description: Solicitudes de pre-sustentación y su estado
+  - name: Documentos
+    description: Versiones del informe en PDF
+  - name: Similitud
+    description: Reporte de similitud de URKUND
+  - name: Reportes
+    description: Reportes del periodo para la coordinación de titulación
+security:
+  - bearerAuth: []
+paths:
+  /solicitudes:
+    post:
+      tags: [Solicitudes]
+      operationId: crearSolicitud
+      summary: Registrar una solicitud de pre-sustentación (HU-01)
+      description: |
+        Rol: estudiante. El estudiante se toma del JWT (`sub`), no del cuerpo. La solicitud nace en
+        estado `REGISTRADA` y se publica el evento `EstadoCambiado`.
+        Si se repite la petición con la misma `Idempotency-Key`, no se crea otra solicitud: se
+        devuelve la que ya existe con 200.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudNueva'
+            example:
+              periodo: SPA-2026-2027
+              tituloTrabajo: Sistema web para el control de inventario del laboratorio de suelos de la UTEQ
+              carrera: Software
+      responses:
+        '201':
+          description: Solicitud creada.
+          headers:
+            Location:
+              description: URL de la solicitud creada.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Solicitud'
+              example:
+                id: 3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+                periodo: SPA-2026-2027
+                tituloTrabajo: Sistema web para el control de inventario del laboratorio de suelos de la UTEQ
+                carrera: Software
+                estudiante:
+                  id: 8b1e4d2a-5c7f-4e3b-9a60-2d4f8c1e7b95
+                  nombre: Andrea Paola Vera Macías
+                  correo: avera@uteq.edu.ec
+                estado: REGISTRADA
+                tutor: null
+                documentosEntregados: 0
+                fechaPredefensa: null
+                creadaEn: '2026-11-30T09:15:42-05:00'
+                actualizadaEn: '2026-11-30T09:15:42-05:00'
+        '200':
+          description: La petición se repitió con la misma `Idempotency-Key`; se devuelve la solicitud que ya existía.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Solicitud'
+              example:
+                id: 3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+                periodo: SPA-2026-2027
+                tituloTrabajo: Sistema web para el control de inventario del laboratorio de suelos de la UTEQ
+                carrera: Software
+                estudiante:
+                  id: 8b1e4d2a-5c7f-4e3b-9a60-2d4f8c1e7b95
+                  nombre: Andrea Paola Vera Macías
+                  correo: avera@uteq.edu.ec
+                estado: REGISTRADA
+                tutor: null
+                documentosEntregados: 0
+                fechaPredefensa: null
+                creadaEn: '2026-11-30T09:15:42-05:00'
+                actualizadaEn: '2026-11-30T09:15:42-05:00'
+        '400':
+          $ref: '#/components/responses/SolicitudIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: El usuario autenticado no tiene permiso para registrar una solicitud.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: https://presustentaciones.uteq.edu.ec/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: Esta operación requiere el rol de estudiante.
+                instance: /api/v1/solicitudes
+        '404':
+          description: No existe el periodo académico indicado.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: https://presustentaciones.uteq.edu.ec/problemas/periodo-no-encontrado
+                title: Periodo no encontrado
+                status: 404
+                detail: No existe el periodo SPA-2031-2032.
+                instance: /api/v1/solicitudes
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    get:
+      tags: [Solicitudes]
+      operationId: listarSolicitudes
+      summary: Listar solicitudes con filtros y paginación (HU-05, HU-04)
+      description: |
+        Rol: coordinador de titulación (ve todas) o estudiante (solo ve las suyas; el filtro por
+        estudiante lo aplica el servicio con el `sub` del JWT). Se filtra por periodo y estado.
+      parameters:
+        - $ref: '#/components/parameters/Periodo'
+        - $ref: '#/components/parameters/Estado'
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/Tamano'
+      responses:
+        '200':
+          description: Página de solicitudes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginaSolicitudes'
+              example:
+                contenido:
+                  - id: 3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+                    periodo: SPA-2026-2027
+                    tituloTrabajo: Sistema web para el control de inventario del laboratorio de suelos de la UTEQ
+                    carrera: Software
+                    estudiante:
+                      id: 8b1e4d2a-5c7f-4e3b-9a60-2d4f8c1e7b95
+                      nombre: Andrea Paola Vera Macías
+                      correo: avera@uteq.edu.ec
+                    estado: INFORME_ENTREGADO
+                    tutor: Ing. Carlos Alberto Mora Zambrano, M.Sc.
+                    documentosEntregados: 1
+                    fechaPredefensa: null
+                    creadaEn: '2026-11-30T09:15:42-05:00'
+                    actualizadaEn: '2026-12-01T16:40:03-05:00'
+                pagina:
+                  numero: 0
+                  tamano: 10
+                  totalElementos: 1
+                  totalPaginas: 1
+        '400':
+          description: Los parámetros de filtrado o paginación no son válidos.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: https://presustentaciones.uteq.edu.ec/problemas/datos-invalidos
+                title: Datos inválidos
+                status: 400
+                detail: El parámetro tamano debe estar entre 1 y 50.
+                instance: /api/v1/solicitudes
+                errores:
+                  - campo: tamano
+                    mensaje: debe estar entre 1 y 50
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          description: No existe el periodo académico utilizado como filtro.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: https://presustentaciones.uteq.edu.ec/problemas/periodo-no-encontrado
+                title: Periodo no encontrado
+                status: 404
+                detail: No existe el periodo SPA-2031-2032.
+                instance: /api/v1/solicitudes
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+  /solicitudes/{idSolicitud}:
+    get:
+      tags: [Solicitudes]
+      operationId: obtenerSolicitud
+      summary: Consultar una solicitud y su estado (HU-04)
+      description: |
+        Rol: estudiante (solo la suya), coordinador o miembro del tribunal asignado. Si la solicitud
+        es de otro estudiante, se responde 404 y no 403, para no revelar que existe.
+      parameters:
+        - $ref: '#/components/parameters/IdSolicitud'
+      responses:
+        '200':
+          description: Solicitud encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Solicitud'
+              example:
+                id: 3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+                periodo: SPA-2026-2027
+                tituloTrabajo: Sistema web para el control de inventario del laboratorio de suelos de la UTEQ
+                carrera: Software
+                estudiante:
+                  id: 8b1e4d2a-5c7f-4e3b-9a60-2d4f8c1e7b95
+                  nombre: Andrea Paola Vera Macías
+                  correo: avera@uteq.edu.ec
+                estado: LISTA_PARA_PREDEFENSA
+                tutor: Ing. Carlos Alberto Mora Zambrano, M.Sc.
+                documentosEntregados: 1
+                fechaPredefensa: '2026-12-14'
+                creadaEn: '2026-11-30T09:15:42-05:00'
+                actualizadaEn: '2026-12-03T11:02:18-05:00'
+        '400':
+          description: El identificador de la solicitud no tiene un formato válido.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: https://presustentaciones.uteq.edu.ec/problemas/datos-invalidos
+                title: Datos inválidos
+                status: 400
+                detail: El identificador de la solicitud debe tener formato UUID.
+                instance: /api/v1/solicitudes/123
+                errores:
+                  - campo: idSolicitud
+                    mensaje: debe tener formato UUID
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+    patch:
+      tags: [Solicitudes]
+      operationId: cambiarEstadoSolicitud
+      summary: Cambiar el estado de una solicitud (HU-05, HU-03)
+      description: |
+        Rol: coordinador de titulación. Solo cambia el estado; el resto de la solicitud no se toca.
+        No deja pasar a `LISTA_PARA_PREDEFENSA` si la solicitud no tiene reporte de similitud
+        (HU-03): responde 409. Cada cambio publica el evento `EstadoCambiado`.
+      parameters:
+        - $ref: '#/components/parameters/IdSolicitud'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CambioEstado'
+            example:
+              estado: LISTA_PARA_PREDEFENSA
+              motivo: Informe y reporte de similitud completos.
+      responses:
+        '200':
+          description: Estado cambiado; se devuelve la solicitud actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Solicitud'
+              example:
+                id: 3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+                periodo: SPA-2026-2027
+                tituloTrabajo: Sistema web para el control de inventario del laboratorio de suelos de la UTEQ
+                carrera: Software
+                estudiante:
+                  id: 8b1e4d2a-5c7f-4e3b-9a60-2d4f8c1e7b95
+                  nombre: Andrea Paola Vera Macías
+                  correo: avera@uteq.edu.ec
+                estado: LISTA_PARA_PREDEFENSA
+                tutor: Ing. Carlos Alberto Mora Zambrano, M.Sc.
+                documentosEntregados: 1
+                fechaPredefensa: null
+                creadaEn: '2026-11-30T09:15:42-05:00'
+                actualizadaEn: '2026-12-03T11:02:18-05:00'
+        '400':
+          description: El identificador o los datos del cambio de estado no son válidos.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: https://presustentaciones.uteq.edu.ec/problemas/datos-invalidos
+                title: Datos inválidos
+                status: 400
+                detail: El estado indicado no es válido.
+                instance: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+                errores:
+                  - campo: estado
+                    mensaje: debe corresponder a un estado permitido
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: El usuario autenticado no tiene permiso para cambiar el estado de la solicitud.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+              example:
+                type: https://presustentaciones.uteq.edu.ec/problemas/sin-permiso
+                title: Sin permiso
+                status: 403
+                detail: Esta operación requiere el rol de coordinador de titulación.
+                instance: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '409':
+          $ref: '#/components/responses/Conflicto'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /solicitudes/{idSolicitud}/documentos:
+    post:
+      tags: [Documentos]
+      operationId: subirDocumento
+      summary: Subir el informe o una corrección en PDF (HU-02, HU-10)
+      description: |
+        Rol: estudiante dueño de la solicitud. Acepta un PDF de hasta 20 MB. Cada carga crea una
+        versión nueva y no borra la anterior (HU-10). Con la misma `Idempotency-Key` no se crea
+        otra versión: se devuelve la que ya existe con 200.
+      parameters:
+        - $ref: '#/components/parameters/IdSolicitud'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentoNuevo'
+            encoding:
+              archivo:
+                contentType: application/pdf
+      responses:
+        '201':
+          description: Versión del informe registrada.
+          headers:
+            Location:
+              description: URL de la versión creada.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/documentos/2
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+              example:
+                version: 2
+                nombreArchivo: informe-final-vera-macias-v2.pdf
+                tamanoBytes: 4718592
+                tipoContenido: application/pdf
+                subidoEn: '2026-12-08T18:22:10-05:00'
+                observacionesAtendidas: Se corrigió la sección de metodología según el tribunal.
+                enlaceDescarga: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/documentos/2
+        '200':
+          description: La petición se repitió con la misma `Idempotency-Key`; se devuelve la versión que ya existía.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Documento'
+              example:
+                version: 2
+                nombreArchivo: informe-final-vera-macias-v2.pdf
+                tamanoBytes: 4718592
+                tipoContenido: application/pdf
+                subidoEn: '2026-12-08T18:22:10-05:00'
+                observacionesAtendidas: Se corrigió la sección de metodología según el tribunal.
+                enlaceDescarga: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/documentos/2
+        '400':
+          $ref: '#/components/responses/ArchivoNoValido'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '413':
+          $ref: '#/components/responses/ArchivoDemasiadoGrande'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /solicitudes/{idSolicitud}/documentos/{version}:
+    get:
+      tags: [Documentos]
+      operationId: descargarDocumento
+      summary: Descargar una versión del informe (HU-07)
+      description: |
+        Rol: estudiante dueño, director, coordinador o miembro del tribunal asignado (el servicio de
+        Evaluación y actas da la lista de expedientes; la descarga se hace aquí).
+      parameters:
+        - $ref: '#/components/parameters/IdSolicitud'
+        - $ref: '#/components/parameters/Version'
+      responses:
+        '200':
+          description: El PDF de esa versión.
+          headers:
+            Content-Disposition:
+              description: Nombre con el que se guarda el archivo.
+              schema:
+                type: string
+              example: attachment; filename="informe-final-vera-macias-v2.pdf"
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/SolicitudIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/DocumentoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /solicitudes/{idSolicitud}/reportes-similitud:
+    post:
+      tags: [Similitud]
+      operationId: registrarReporteSimilitud
+      summary: Adjuntar el reporte de URKUND (HU-03)
+      description: |
+        Rol: director del trabajo. Guarda el PDF del reporte y el porcentaje. Si el porcentaje pasa
+        del 20 %, la respuesta lo marca en `superaUmbral`. Si el director sube otro reporte, el
+        anterior se conserva y vale el más reciente. Con la misma `Idempotency-Key` no se crea otro
+        reporte: se devuelve el que ya existe con 200.
+      parameters:
+        - $ref: '#/components/parameters/IdSolicitud'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReporteSimilitudNuevo'
+            encoding:
+              archivo:
+                contentType: application/pdf
+      responses:
+        '201':
+          description: Reporte registrado.
+          headers:
+            Location:
+              description: URL del reporte creado.
+              schema:
+                type: string
+                format: uri-reference
+              example: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/reportes-similitud/c2d7e4a1-6b3f-4f80-9e15-7a2b8d0c4e36
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteSimilitud'
+              example:
+                id: c2d7e4a1-6b3f-4f80-9e15-7a2b8d0c4e36
+                porcentaje: 8.5
+                umbral: 20
+                superaUmbral: false
+                nombreArchivo: urkund-vera-macias.pdf
+                registradoPor: Ing. Carlos Alberto Mora Zambrano, M.Sc.
+                registradoEn: '2026-12-02T10:05:37-05:00'
+        '200':
+          description: La petición se repitió con la misma `Idempotency-Key`; se devuelve el reporte que ya existía.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteSimilitud'
+              example:
+                id: c2d7e4a1-6b3f-4f80-9e15-7a2b8d0c4e36
+                porcentaje: 8.5
+                umbral: 20
+                superaUmbral: false
+                nombreArchivo: urkund-vera-macias.pdf
+                registradoPor: Ing. Carlos Alberto Mora Zambrano, M.Sc.
+                registradoEn: '2026-12-02T10:05:37-05:00'
+        '400':
+          $ref: '#/components/responses/ArchivoNoValido'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/SolicitudNoEncontrada'
+        '413':
+          $ref: '#/components/responses/ArchivoDemasiadoGrande'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+  /reportes:
+    get:
+      tags: [Reportes]
+      operationId: generarReportePeriodo
+      summary: Reporte de solicitudes por estado en un periodo (HU-12)
+      description: |
+        Rol: coordinador de titulación. Cuenta las solicitudes del periodo por estado y registra la
+        fecha de generación.
+      parameters:
+        - $ref: '#/components/parameters/PeriodoObligatorio'
+      responses:
+        '200':
+          description: Reporte del periodo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportePeriodo'
+              example:
+                periodo: SPA-2026-2027
+                generadoEn: '2026-12-04T08:30:00-05:00'
+                totalSolicitudes: 12
+                porEstado:
+                  - estado: REGISTRADA
+                    cantidad: 2
+                  - estado: INFORME_ENTREGADO
+                    cantidad: 3
+                  - estado: LISTA_PARA_PREDEFENSA
+                    cantidad: 5
+                  - estado: CON_OBSERVACIONES
+                    cantidad: 2
+        '400':
+          $ref: '#/components/responses/SolicitudIncorrecta'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/SinPermiso'
+        '404':
+          $ref: '#/components/responses/PeriodoNoEncontrado'
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT emitido por el servicio de Usuarios y validado en el API Gateway. Lleva el id del usuario (`sub`) y su rol.
+  parameters:
+    IdSolicitud:
+      name: idSolicitud
+      in: path
+      required: true
+      description: Identificador de la solicitud.
+      schema:
+        type: string
+        format: uuid
+      example: 3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+    Version:
+      name: version
+      in: path
+      required: true
+      description: Número de versión del informe (la primera es 1).
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+      example: 2
+    Periodo:
+      name: periodo
+      in: query
+      required: false
+      description: Periodo académico, por ejemplo `SPA-2026-2027`.
+      schema:
+        type: string
+        pattern: '^[A-Z]{3}-[0-9]{4}-[0-9]{4}$'
+      example: SPA-2026-2027
+    PeriodoObligatorio:
+      name: periodo
+      in: query
+      required: true
+      description: Periodo académico, por ejemplo `SPA-2026-2027`.
+      schema:
+        type: string
+        pattern: '^[A-Z]{3}-[0-9]{4}-[0-9]{4}$'
+      example: SPA-2026-2027
+    Estado:
+      name: estado
+      in: query
+      required: false
+      description: Filtra por estado de la solicitud.
+      schema:
+        $ref: '#/components/schemas/EstadoSolicitud'
+    Pagina:
+      name: pagina
+      in: query
+      required: false
+      description: Número de página, desde 0.
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+      example: 0
+    Tamano:
+      name: tamano
+      in: query
+      required: false
+      description: Elementos por página (de 1 a 50).
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 50
+        default: 10
+      example: 10
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Clave que genera el cliente para que, si repite la petición (por ejemplo, tras un corte de red), no se cree un duplicado.
+      schema:
+        type: string
+        format: uuid
+      example: 6d0c9f1e-2b7a-4c55-8e3d-91a4b2f07c18
+  responses:
+    SolicitudIncorrecta:
+      description: Datos inválidos (falta un campo obligatorio o un valor no tiene el formato pedido).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/datos-invalidos
+            title: Datos inválidos
+            status: 400
+            detail: El campo tituloTrabajo es obligatorio y debe tener entre 10 y 300 caracteres.
+            instance: /api/v1/solicitudes
+            errores:
+              - campo: tituloTrabajo
+                mensaje: es obligatorio
+    ArchivoNoValido:
+      description: El archivo no es un PDF o falta un campo obligatorio.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/archivo-no-valido
+            title: Archivo no válido
+            status: 400
+            detail: Solo se aceptan archivos PDF (application/pdf).
+            instance: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/documentos
+            errores:
+              - campo: archivo
+                mensaje: el tipo recibido es image/png
+    NoAutenticado:
+      description: Falta el JWT, está vencido o su firma no es válida.
+      headers:
+        WWW-Authenticate:
+          description: Esquema de autenticación esperado.
+          schema:
+            type: string
+          example: Bearer error="invalid_token"
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/no-autenticado
+            title: No autenticado
+            status: 401
+            detail: El token no está presente o ya venció.
+            instance: /api/v1/solicitudes
+    SinPermiso:
+      description: El token es válido, pero el rol del usuario no permite esta operación.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/sin-permiso
+            title: Sin permiso
+            status: 403
+            detail: Esta operación requiere el rol DIRECTOR.
+            instance: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/reportes-similitud
+    PeriodoNoEncontrado:
+      description: No existe el periodo académico indicado.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/periodo-no-encontrado
+            title: Periodo no encontrado
+            status: 404
+            detail: No existe el periodo SPA-2031-2032.
+            instance: /api/v1/reportes
+    SolicitudNoEncontrada:
+      description: No existe la solicitud o no pertenece al usuario.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/solicitud-no-encontrada
+            title: Solicitud no encontrada
+            status: 404
+            detail: No existe la solicitud 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.
+            instance: /api/v1/solicitudes/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+    DocumentoNoEncontrado:
+      description: No existe la solicitud o esa versión del informe.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/documento-no-encontrado
+            title: Documento no encontrado
+            status: 404
+            detail: La solicitud 3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61 no tiene la versión 5 del informe.
+            instance: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/documentos/5
+    Conflicto:
+      description: La operación choca con el estado actual de la solicitud.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/estado-no-permitido
+            title: Cambio de estado no permitido
+            status: 409
+            detail: La solicitud no puede pasar a LISTA_PARA_PREDEFENSA sin reporte de similitud.
+            instance: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+    ArchivoDemasiadoGrande:
+      description: El archivo supera el límite de 20 MB (HU-02, RNF-01).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/archivo-demasiado-grande
+            title: Archivo demasiado grande
+            status: 413
+            detail: El archivo pesa 23,6 MB y el límite es 20 MB.
+            instance: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/documentos
+    ErrorInterno:
+      description: Falla interna del servicio (por ejemplo, la base de datos o MinIO no responden).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problema'
+          example:
+            type: https://presustentaciones.uteq.edu.ec/problemas/error-interno
+            title: Error interno
+            status: 500
+            detail: No se pudo completar la operación. Intente de nuevo en unos minutos.
+            instance: /api/v1/solicitudes
+  schemas:
+    Problema:
+      type: object
+      description: Formato único de error para todas las respuestas 4xx y 5xx (RFC 9457).
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI que identifica el tipo de problema.
+          example: https://presustentaciones.uteq.edu.ec/problemas/datos-invalidos
+        title:
+          type: string
+          description: Resumen corto del tipo de problema.
+          example: Datos inválidos
+        status:
+          type: integer
+          format: int32
+          minimum: 400
+          maximum: 599
+          description: Código HTTP de la respuesta.
+          example: 400
+        detail:
+          type: string
+          description: Explicación de este caso concreto.
+          example: El campo tituloTrabajo es obligatorio.
+        instance:
+          type: string
+          format: uri-reference
+          description: Ruta de la petición que produjo el error.
+          example: /api/v1/solicitudes
+        errores:
+          type: array
+          description: Detalle por campo, solo en errores de validación.
+          items:
+            $ref: '#/components/schemas/ErrorDeCampo'
+    ErrorDeCampo:
+      type: object
+      required: [campo, mensaje]
+      properties:
+        campo:
+          type: string
+          example: tituloTrabajo
+        mensaje:
+          type: string
+          example: es obligatorio
+    EstadoSolicitud:
+      type: string
+      description: Estado del expediente.
+      enum:
+        - REGISTRADA
+        - INFORME_ENTREGADO
+        - LISTA_PARA_PREDEFENSA
+        - CON_OBSERVACIONES
+        - EVALUADA
+      example: REGISTRADA
+    InfoPagina:
+      type: object
+      required: [numero, tamano, totalElementos, totalPaginas]
+      properties:
+        numero:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 0
+        tamano:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 50
+          example: 10
+        totalElementos:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 1
+        totalPaginas:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 1
+    SolicitudNueva:
+      type: object
+      required: [periodo, tituloTrabajo]
+      properties:
+        periodo:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{4}-[0-9]{4}$'
+          example: SPA-2026-2027
+        tituloTrabajo:
+          type: string
+          minLength: 10
+          maxLength: 300
+          example: Sistema web para el control de inventario del laboratorio de suelos de la UTEQ
+        carrera:
+          type: string
+          maxLength: 120
+          example: Software
+    Estudiante:
+      type: object
+      required: [id, nombre, correo]
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 8b1e4d2a-5c7f-4e3b-9a60-2d4f8c1e7b95
+        nombre:
+          type: string
+          example: Andrea Paola Vera Macías
+        correo:
+          type: string
+          format: email
+          example: avera@uteq.edu.ec
+    Solicitud:
+      type: object
+      required: [id, periodo, tituloTrabajo, estudiante, estado, documentosEntregados, creadaEn, actualizadaEn]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+          example: 3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61
+        periodo:
+          type: string
+          pattern: '^[A-Z]{3}-[0-9]{4}-[0-9]{4}$'
+          example: SPA-2026-2027
+        tituloTrabajo:
+          type: string
+          example: Sistema web para el control de inventario del laboratorio de suelos de la UTEQ
+        carrera:
+          type: string
+          example: Software
+        estudiante:
+          $ref: '#/components/schemas/Estudiante'
+        estado:
+          $ref: '#/components/schemas/EstadoSolicitud'
+        tutor:
+          type: string
+          nullable: true
+          description: Copia del tutor asignado en Cronograma; null mientras no se asigne.
+          example: Ing. Carlos Alberto Mora Zambrano, M.Sc.
+        documentosEntregados:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 1
+        fechaPredefensa:
+          type: string
+          format: date
+          nullable: true
+          description: Copia de la fecha asignada en Cronograma (evento FechaAsignada).
+          example: '2026-12-14'
+        creadaEn:
+          type: string
+          format: date-time
+          example: '2026-11-30T09:15:42-05:00'
+        actualizadaEn:
+          type: string
+          format: date-time
+          example: '2026-12-01T16:40:03-05:00'
+    CambioEstado:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoSolicitud'
+        motivo:
+          type: string
+          maxLength: 500
+          description: Por qué se cambia el estado; queda en el historial.
+          example: Informe y reporte de similitud completos.
+    PaginaSolicitudes:
+      type: object
+      required: [contenido, pagina]
+      properties:
+        contenido:
+          type: array
+          items:
+            $ref: '#/components/schemas/Solicitud'
+        pagina:
+          $ref: '#/components/schemas/InfoPagina'
+
+    DocumentoNuevo:
+      type: object
+      required: [archivo]
+      properties:
+        archivo:
+          type: string
+          format: binary
+          description: Informe en PDF, de hasta 20 MB.
+        observacionesAtendidas:
+          type: string
+          maxLength: 1000
+          description: Solo en correcciones (HU-10). Qué observaciones del tribunal atiende esta versión.
+          example: Se corrigió la sección de metodología según el tribunal.
+
+    Documento:
+      type: object
+      required: [version, nombreArchivo, tamanoBytes, tipoContenido, subidoEn, enlaceDescarga]
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+          example: 2
+        nombreArchivo:
+          type: string
+          example: informe-final-vera-macias-v2.pdf
+        tamanoBytes:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 20971520
+          example: 4718592
+        tipoContenido:
+          type: string
+          enum: [application/pdf]
+          example: application/pdf
+        subidoEn:
+          type: string
+          format: date-time
+          example: '2026-12-08T18:22:10-05:00'
+        observacionesAtendidas:
+          type: string
+          nullable: true
+          example: Se corrigió la sección de metodología según el tribunal.
+        enlaceDescarga:
+          type: string
+          format: uri-reference
+          example: /api/v1/solicitudes/3f6c2a8e-91d4-4b7a-a2c5-0e8d1f4b7c61/documentos/2
+
+    ReporteSimilitudNuevo:
+      type: object
+      required: [archivo, porcentaje]
+      properties:
+        archivo:
+          type: string
+          format: binary
+          description: Reporte de URKUND en PDF, de hasta 20 MB.
+        porcentaje:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          example: 8.5
+
+    ReporteSimilitud:
+      type: object
+      required: [id, porcentaje, umbral, superaUmbral, nombreArchivo, registradoPor, registradoEn]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+          example: c2d7e4a1-6b3f-4f80-9e15-7a2b8d0c4e36
+        porcentaje:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          example: 8.5
+        umbral:
+          type: number
+          format: float
+          description: Porcentaje a partir del cual se advierte (HU-03).
+          example: 20
+        superaUmbral:
+          type: boolean
+          example: false
+        nombreArchivo:
+          type: string
+          example: urkund-vera-macias.pdf
+        registradoPor:
+          type: string
+          example: Ing. Carlos Alberto Mora Zambrano, M.Sc.
+        registradoEn:
+          type: string
+          format: date-time
+          example: '2026-12-02T10:05:37-05:00'
+
+    ReportePeriodo:
+      type: object
+      required: [periodo, generadoEn, totalSolicitudes, porEstado]
+      properties:
+        periodo:
+          type: string
+          example: SPA-2026-2027
+        generadoEn:
+          type: string
+          format: date-time
+          example: '2026-12-04T08:30:00-05:00'
+        totalSolicitudes:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 12
+        porEstado:
+          type: array
+          items:
+            type: object
+            required: [estado, cantidad]
+            properties:
+              estado:
+                $ref: '#/components/schemas/EstadoSolicitud'
+              cantidad:
+                type: integer
+                format: int32
+                minimum: 0
+                example: 5

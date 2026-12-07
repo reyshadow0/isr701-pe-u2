@@ -1,0 +1,37 @@
+# Secretos: nunca al repositorio
+.env
+*.env
+!.env.example
+
+# Compilación de Java
+target/
+*.class
+
+# IDE y sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Python (script de análisis)
+__pycache__/
+.venv/
+
+# LaTeX (el PDF sí se sube)
+docs/*.aux
+docs/*.bbl
+docs/*.bcf
+docs/*.blg
+docs/*.log
+docs/*.out
+docs/*.run.xml
+docs/*.toc
+docs/*.lof
+docs/*.lot
+docs/*.synctex.gz
+docs/*.fdb_latexmk
+docs/*.fls
+
+# ZIP de reparto: se suben los archivos sueltos, nunca el ZIP
+*.zip

@@ -1,0 +1,150 @@
+# PE-U2: sistema de pre-sustentaciones (versión de laboratorio) con 3 microservicios,
+# una base de datos por servicio, API Gateway Nginx y Portainer.
+# Levantar: copiar .env.example a .env, poner claves propias y ejecutar  docker compose up -d --build
+
+name: pe-u2
+
+services:
+
+  # ---------- Bases de datos: una por servicio (database per service) ----------
+  db-usuarios:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: usuarios
+      POSTGRES_USER: ${DB_USUARIOS_USER:?falta DB_USUARIOS_USER en el .env}
+      POSTGRES_PASSWORD: ${DB_USUARIOS_PASSWORD:?falta DB_USUARIOS_PASSWORD en el .env}
+    volumes:
+      - datos-usuarios:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [datos]
+
+  db-solicitudes:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: solicitudes
+      POSTGRES_USER: ${DB_SOLICITUDES_USER:?falta DB_SOLICITUDES_USER en el .env}
+      POSTGRES_PASSWORD: ${DB_SOLICITUDES_PASSWORD:?falta DB_SOLICITUDES_PASSWORD en el .env}
+    volumes:
+      - datos-solicitudes:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [datos]
+
+  db-notificaciones:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: notificaciones
+      POSTGRES_USER: ${DB_NOTIFICACIONES_USER:?falta DB_NOTIFICACIONES_USER en el .env}
+      POSTGRES_PASSWORD: ${DB_NOTIFICACIONES_PASSWORD:?falta DB_NOTIFICACIONES_PASSWORD en el .env}
+    volumes:
+      - datos-notificaciones:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [datos]
+
+  # ---------- Microservicios (sin puertos hacia fuera: solo se entra por el gateway) ----------
+  auth-service:
+    build: ./src/auth-service
+    image: pe-u2/auth-service:1.0.0
+    environment:
+      DB_HOST: db-usuarios
+      DB_NAME: usuarios
+      DB_USER: ${DB_USUARIOS_USER}
+      DB_PASSWORD: ${DB_USUARIOS_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET en el .env}
+      JWT_EXP_SEGUNDOS: ${JWT_EXP_SEGUNDOS:-3600}
+    depends_on:
+      db-usuarios:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [frontal, datos]
+
+  resource-service:
+    build: ./src/resource-service
+    image: pe-u2/resource-service:1.0.0
+    environment:
+      DB_HOST: db-solicitudes
+      DB_NAME: solicitudes
+      DB_USER: ${DB_SOLICITUDES_USER}
+      DB_PASSWORD: ${DB_SOLICITUDES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      NOTIFICACIONES_URL: http://notification-service:8003
+    depends_on:
+      db-solicitudes:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [frontal, datos]
+
+  notification-service:
+    build: ./src/notification-service
+    image: pe-u2/notification-service:1.0.0
+    environment:
+      DB_HOST: db-notificaciones
+      DB_NAME: notificaciones
+      DB_USER: ${DB_NOTIFICACIONES_USER}
+      DB_PASSWORD: ${DB_NOTIFICACIONES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      db-notificaciones:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [frontal, datos]
+
+  # ---------- API Gateway ----------
+  gateway:
+    image: nginx:1.30.8-alpine
+    ports:
+      - "${GATEWAY_PUERTO:-8080}:8080"
+    volumes:
+      - ./src/gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./src/gateway/rutas.conf:/etc/nginx/rutas.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/salud || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      resource-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [frontal]
+
+  # ---------- Portainer: ver y administrar los contenedores desde el navegador ----------
+  portainer:
+    image: portainer/portainer-ce:2.39.9
+    ports:
+      - "${PORTAINER_PUERTO:-9443}:9443"
+    volumes:
+      # Portainer necesita el socket de Docker para ver los contenedores (ojo: eso le da control total).
+      - /var/run/docker.sock:/var/run/docker.sock
+      - datos-portainer:/data
+    restart: unless-stopped
+    networks: [frontal]
+
+networks:
+  # frontal: gateway y servicios. datos: servicios y sus BD. El gateway no ve ninguna BD.
+  frontal:
+  datos:
+
+volumes:
+  datos-usuarios:
+  datos-solicitudes:
+  datos-notificaciones:
+  datos-portainer:
