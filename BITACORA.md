@@ -13,8 +13,7 @@ hizo, qué problema tuvo y cómo lo resolvió. Así nadie edita la parte de otro
 
 | Fecha | Qué hice | Problemas y cómo los resolví |
 |---|---|---|
-
-
+| 07/12/2026 | Integré el código base del resource-service al repositorio de la práctica. Revisé el Dockerfile multietapa y comparé las rutas REST con el contrato OpenAPI de FORM-TL-03 (docs/api/openapi.yaml). | La imagen Docker se construyó correctamente. Queda pendiente probar la integración con los demás microservicios, la validación de JWT y los cambios de estado. |
 ## Quintero Rico Luis David
 
 | Fecha | Qué hice | Problemas y cómo los resolví |
