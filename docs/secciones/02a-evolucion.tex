@@ -1,0 +1,92 @@
+% Autor: Mario Castro
+\subsection{Evolución arquitectónica: monolito, SOA y microservicios}
+\label{sec:evolucion}
+
+Un \textbf{monolito} es una sola aplicación que contiene toda la lógica del negocio, se compila en un solo
+artefacto y suele usar una sola base de datos. Es fácil de construir y de probar al principio: una llamada entre
+módulos es una llamada a una función en la misma memoria. El problema aparece cuando crece. Cualquier cambio obliga
+a volver a desplegar todo, una falla en un módulo puede tumbar la aplicación completa y, si una sola parte recibe
+mucha carga, hay que escalar el sistema entero aunque el resto esté ocioso.
+
+La \textbf{arquitectura orientada a servicios (SOA)} fue el primer intento serio de partir esa aplicación. Divide
+el sistema en servicios de negocio que se describen con un contrato (por lo general WSDL) y se comunican con
+mensajes SOAP, casi siempre a través de un bus de servicios empresarial (ESB) que enruta, transforma y orquesta los
+mensajes. Sus principios son la reutilización, el bajo acoplamiento, la abstracción del servicio detrás de su
+contrato y la composición de servicios para armar procesos más grandes. El costo es que el ESB concentra mucha
+lógica y se vuelve una pieza central difícil de cambiar.
+
+Los \textbf{microservicios} conservan la idea de servicios independientes, pero los hacen más pequeños y quitan el
+bus inteligente: cada servicio cubre una capacidad del negocio, tiene sus propios datos, se despliega por separado
+y se comunica por mecanismos livianos como HTTP/REST o mensajería. En la práctica se suelen resumir en nueve
+principios: (1) organizarse alrededor de capacidades del negocio, (2) productos y no proyectos, (3) extremos
+inteligentes y tuberías simples, (4) gobierno descentralizado, (5) gestión descentralizada de los datos,
+(6) automatización de la infraestructura, (7) diseño para la falla, (8) diseño evolutivo y (9) componentes como
+servicios que se despliegan solos. En la encuesta de Waseem \emph{et al.}~\cite{Waseem2021}, con 106 respuestas de
+profesionales, la forma más usada de partir un sistema fue combinar el diseño guiado por el dominio con las
+capacidades del negocio, que es lo que hicimos en el C4 del PFC.
+
+La comparación no siempre favorece a los microservicios. Blinowski, Ojdowska y Przybylek~\cite{Blinowski2022}
+implementaron la misma aplicación como monolito y como microservicios, en Java y en C\#, y la midieron en una
+máquina local y en dos servicios de Azure. En una sola máquina el monolito rindió mejor que su versión con
+microservicios; la ventaja de los microservicios aparece cuando se escala horizontalmente en varias máquinas.
+Eso importa para esta práctica: nuestras mediciones de B3 corren en un solo computador.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Comparación de los tres estilos (síntesis de esta sección)}
+  \label{tab:estilos}
+  \begin{tabular}{p{3.2cm}p{3.6cm}p{3.6cm}p{3.6cm}}
+    \toprule
+    Criterio & Monolito & SOA & Microservicios \\
+    \midrule
+    Despliegue        & Todo junto, un artefacto      & Por servicio, a través del ESB & Cada servicio por separado \\
+    Escalabilidad     & Toda la aplicación            & Por servicio, limitada por el ESB & Solo el servicio que lo necesita \\
+    Aislamiento de fallos & Una falla puede tumbar todo & Parcial; el ESB es punto único & Alto si hay timeouts y circuit breaker \\
+    Datos             & Una base compartida           & Suele compartirse              & Una base por servicio \\
+    Comunicación      & Llamadas en memoria           & SOAP sobre el ESB              & REST, gRPC o mensajería \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[caja/.style={draw, rounded corners, minimum width=2.1cm, minimum height=0.7cm,
+                      font=\footnotesize, align=center}, >=Stealth, node distance=0.5cm]
+    \node[caja, minimum height=2.4cm] (mono) {Monolito\\(todo junto)};
+    \node[caja, below=0.4cm of mono] (bdm) {BD única};
+    \draw[->] (mono) -- (bdm);
+    \node[caja, right=1.6cm of mono, yshift=0.9cm] (s1) {Servicio A};
+    \node[caja, below=0.3cm of s1] (s2) {Servicio B};
+    \node[caja, below=0.3cm of s2, fill=gray!15] (esb) {ESB};
+    \node[caja, below=0.4cm of esb] (bds) {BD compartida};
+    \draw[->] (s1.east) -- ++(0.3,0) |- (esb.east);
+    \draw[->] (s2) -- (esb);
+    \draw[->] (esb) -- (bds);
+    \node[caja, right=1.6cm of s1] (m1) {auth};
+    \node[caja, below=0.3cm of m1] (m2) {resource};
+    \node[caja, below=0.3cm of m2] (m3) {notification};
+    \node[caja, right=0.6cm of m1] (b1) {BD};
+    \node[caja, right=0.6cm of m2] (b2) {BD};
+    \node[caja, right=0.6cm of m3] (b3) {BD};
+    \draw[->] (m1) -- (b1); \draw[->] (m2) -- (b2); \draw[->] (m3) -- (b3);
+    \draw[->] (m2.west) -- ++(-0.3,0) |- node[pos=0.25, left, font=\scriptsize]{HTTP} (m3.west);
+    \node[above=0.2cm of mono, font=\footnotesize\bfseries] {Monolito};
+    \node[above=0.2cm of s1, font=\footnotesize\bfseries] {SOA};
+    \node[above=0.2cm of m1, xshift=0.8cm, font=\footnotesize\bfseries] {Microservicios};
+  \end{tikzpicture}
+  \caption{Del monolito a los microservicios: dónde quedan los datos en cada estilo}
+  \label{fig:evolucion}
+\end{figure}
+
+En el código de esta práctica el cambio se ve en algo tan simple como esto: resource-service no consulta la tabla
+de usuarios. El usuario llega dentro del JWT y el aviso se le pide a otro servicio por HTTP
+(código~\ref{lst:aviso}).
+
+\begin{lstlisting}[language=Java, caption={resource-service le pide el aviso a notification-service en vez de escribir en su base}, label={lst:aviso}]
+cliente.post().uri("/api/notifications")
+        .header("Authorization", token)
+        .body(Map.of("tipo", tipo, "recursoId", solicitudId.toString(), "detalle", detalle))
+        .retrieve()
+        .toBodilessEntity();
+\end{lstlisting}

@@ -1,0 +1,22 @@
+% Autor: Mario Castro
+Esta práctica toma una parte del Proyecto Fin de Curso de CLQR, el sistema de gestión de pre-sustentaciones de la
+UTEQ, y la convierte en un sistema de microservicios que se levanta con un solo comando. Trabajamos con tres
+servicios, cada uno con su propia base de datos PostgreSQL:
+
+\begin{itemize}
+  \item \textbf{auth-service} (puerto 8001): registra usuarios, inicia sesión y emite el JWT.
+  \item \textbf{resource-service} (puerto 8002): el recurso principal del PFC, las solicitudes de
+        pre-sustentación (HU-01, HU-04 y HU-05). Implementa los endpoints del contrato
+        \texttt{docs/api/openapi.yaml} de FORM-TL-03.
+  \item \textbf{notification-service} (puerto 8003): guarda un aviso cada vez que se crea o modifica una
+        solicitud.
+\end{itemize}
+
+Delante de los tres va un API Gateway con Nginx en el puerto 8080, y Portainer permite ver los contenedores desde
+el navegador. Todo se describe en un \texttt{docker-compose.yml} y se configura con un archivo \texttt{.env} que
+no se sube al repositorio.
+
+\textbf{Objetivo.} Contenerizar y desplegar los microservicios del PFC con Dockerfile multi-stage y Docker
+Compose, y medir con tres experimentos repetidos qué ganamos con esas decisiones: el tamaño y el tiempo de
+construcción de las imágenes (B1), cómo se comporta el sistema cuando falla una pieza (B2) y qué pasa con la
+latencia y el rendimiento al pasar de una a tres réplicas detrás del balanceador (B3).

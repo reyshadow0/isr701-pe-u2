@@ -1,0 +1,15 @@
+% Autor: Mario Castro. Se sube ANTES de correr B2 (la fecha del commit lo demuestra).
+\subsection*{H2 (experimento B2: fallos)}
+
+\begin{itemize}
+  \item \textbf{BD detenida.} Si se detiene \texttt{db-solicitudes}, resource-service sigue vivo pero no puede
+        atender: esperamos que el API responda \textbf{500} con un Problema \texttt{error-interno} (el único
+        código que el contrato declara para fallas internas), sin quedarse colgado, en menos de 3~s, porque el pool
+        de conexiones tiene un tiempo de espera de 2~s. auth-service tiene su propia base, así que
+        esperamos que siga respondiendo \textbf{200}. El healthcheck pregunta cada 10~s y pide 3 fallos seguidos,
+        así que esperamos que el contenedor pase a \texttt{unhealthy} entre 20 y 40~s después de la falla.
+  \item \textbf{Servicio caído.} Si el proceso de resource-service termina, el gateway no tiene a quién enviar
+        la petición: esperamos \textbf{503} del gateway. Con \texttt{restart: unless-stopped}, esperamos que
+        Docker lo vuelva a arrancar en menos de 2~s y que el API vuelva a responder 200 en menos de 15~s, que es
+        lo que tarda en arrancar Spring Boot.
+\end{itemize}
