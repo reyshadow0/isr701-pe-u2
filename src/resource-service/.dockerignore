@@ -1,0 +1,9 @@
+# Lo que no entra al contexto de construcción (imagen más chica y sin secretos).
+target/
+.idea/
+.vscode/
+*.iml
+.env
+*.log
+Dockerfile*
+.dockerignore
