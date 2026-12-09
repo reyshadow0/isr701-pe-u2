@@ -1,0 +1,25 @@
+\subsection*{H1 (experimento B1: una etapa frente a multietapa)}
+
+Las dos variantes mantienen el mismo código fuente, dependencias
+y el procedimiento de compilación. La imagen de una etapa conserva
+las herramientas de compilación, mientras que la multietapa utiliza
+un JRE y el archivo ejecutable.
+
+\begin{itemize}
+    \item \textbf{Tamaño.} Se espera que la imagen multietapa pese
+    menos de la mitad que la de una etapa porque no incluye Maven,
+    el JDK completo, el código fuente ni la caché de dependencias.
+
+    \item \textbf{Construcción sin caché.} Se espera una diferencia
+    inferior al 20~\% entre los tiempos medios tomando como referencia
+    la variante de una etapa.
+
+    \item \textbf{Construcción con caché.} Se espera una reducción
+    de al menos el 50~\% respecto al tiempo medio sin caché de cada
+    variante. La diferencia entre los tiempos medios de reconstrucción
+    será inferior al 20~\% respecto a la variante de una etapa.
+
+    \item \textbf{Arranque hasta healthy.} Se espera una diferencia
+    inferior a un segundo entre los tiempos medios de arranque
+    porque ambas variantes ejecutan el mismo microservicio con Java 21.
+\end{itemize}
