@@ -1,7 +1,8 @@
 # Bitácora · PE-U2 (grupo CLQR)
 
 Cada integrante escribe **solo en su sección**, con sus palabras, una línea por cada día que trabajó: fecha, qué
-hizo, qué problema tuvo y cómo lo resolvió. Así nadie edita la parte de otro y Git no marca conflictos.
+hizo, qué problema tuvo y cómo lo resolvió. Así nadie edita la parte de otro y Git no marca conflictos. Cada fila
+es una sesión de trabajo; si trabajaron juntos, empieza «Qué hice» con «Presentes: …» y los nombres.
 
 ## Castro Coello Mario Sebastián
 
