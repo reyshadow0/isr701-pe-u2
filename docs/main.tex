@@ -28,7 +28,8 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{xurl}
 
-\graphicspath{{figuras/}}
+% figuras/: diagramas y capturas. ../analysis/graficos/: gráficos que genera el script de análisis.
+\graphicspath{{figuras/}{../analysis/graficos/}}
 % Rutas largas en \texttt no se cortan: se deja más margen al justificar para evitar desbordes.
 \setlength{\emergencystretch}{3em}
 \setcounter{biburlnumpenalty}{100}
@@ -71,12 +72,12 @@
 % Cada sección se incluye con \InputIfFileExists{secciones/X}{}{\falta{X}}, escrito completo para que
 % scripts\verificar-referencias.ps1 encuentre las citas de todas las secciones.
 \newcommand{\falta}[1]{\pendiente{falta secciones/#1}}
-% Tablas y figuras generadas por analysis/analizar.py (nunca a mano).
-\newcommand{\tablagenerada}[1]{\InputIfFileExists{tablas/#1}{}{\pendiente{falta tablas/#1: correr python analysis/analizar.py}}}
+% Tablas (docs/tablas/) y gráficos (analysis/graficos/) generados por analysis/analizar.py (nunca a mano).
+\newcommand{\tablagenerada}[1]{\InputIfFileExists{tablas/#1}{}{\pendiente{falta tablas/#1: correr experimentos/analizar.ps1}}}
 \newcommand{\figuragenerada}[3]{%
   \begin{figure}[H]
     \centering
-    \IfFileExists{figuras/#1}{\includegraphics[width=#2\textwidth]{#1}}{\pendiente{falta figuras/#1: correr python analysis/analizar.py}}
+    \IfFileExists{../analysis/graficos/#1}{\includegraphics[width=#2\textwidth]{#1}}{\pendiente{falta analysis/graficos/#1: correr experimentos/analizar.ps1}}
     \caption{#3}
     \label{fig:#1}
   \end{figure}}
@@ -180,6 +181,7 @@
 \InputIfFileExists{secciones/11d-replicas}{}{\falta{11d-replicas}}
 \InputIfFileExists{secciones/11e-amenazas}{}{\falta{11e-amenazas}}
 \InputIfFileExists{secciones/11f-transparencias}{}{\falta{11f-transparencias}}
+\InputIfFileExists{secciones/11g-decisiones-pfc}{}{\falta{11g-decisiones-pfc}}
 
 \section{Conclusiones}
 \label{sec:conclusiones}

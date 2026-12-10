@@ -1,0 +1,84 @@
+% Autor: Mario Castro
+El archivo \texttt{docker-compose.yml} (150 líneas) se explica por bloques. Los números de línea son los del
+archivo del repositorio. Las tres bases de datos son iguales salvo el nombre, y lo mismo pasa con los tres
+servicios: se explica uno de cada uno.
+
+\subsubsection*{Nombre del proyecto y base de datos de solicitudes}
+
+\IfFileExists{../docker-compose.yml}{%
+\lstinputlisting[language=yaml, firstline=5, lastline=5, firstnumber=5]{../docker-compose.yml}
+\lstinputlisting[language=yaml, firstline=26, lastline=40, firstnumber=26]{../docker-compose.yml}}{\pendiente{falta docker-compose.yml}}
+
+\begin{description}
+  \item[5] \texttt{name: pe-u2} fija el nombre del proyecto. Así los contenedores, redes y volúmenes se llaman
+        \texttt{pe-u2-...} en cualquier máquina, sin importar el nombre de la carpeta, y los scripts de los
+        experimentos los encuentran.
+  \item[27] Imagen oficial de PostgreSQL con versión fija (\texttt{17.12-alpine}), nunca \texttt{latest}: el
+        clon de cualquier integrante usa exactamente la misma base.
+  \item[28--31] La imagen crea la base, el usuario y la contraseña al arrancar por primera vez. Los valores
+        vienen del \texttt{.env}. La forma \verb|${VAR:?mensaje}| hace que \texttt{docker compose} se niegue a
+        arrancar y muestre el mensaje si falta la variable: así nadie levanta el sistema con una contraseña vacía.
+  \item[32--33] Volumen con nombre: los datos quedan fuera del contenedor. Si el contenedor se borra y se crea
+        otro, las solicitudes siguen ahí.
+  \item[34--38] Healthcheck: \texttt{pg\_isready} pregunta cada 5~s si la base acepta conexiones. El \verb|$$|
+        hace que la variable la lea el contenedor y no Compose. Con 10 intentos, la base tiene hasta 50~s para
+        quedar \texttt{healthy}.
+  \item[39] \texttt{restart: unless-stopped}: si el proceso se cae, Docker lo vuelve a arrancar; si lo detenemos
+        nosotros con \texttt{docker compose stop}, no.
+  \item[40] La base solo está en la red \texttt{datos}: el gateway no la ve.
+\end{description}
+
+\subsubsection*{Un microservicio: resource-service}
+
+\IfFileExists{../docker-compose.yml}{%
+\lstinputlisting[language=yaml, firstline=75, lastline=89, firstnumber=75]{../docker-compose.yml}}{}
+
+\begin{description}
+  \item[76] \texttt{build}: Compose construye la imagen con el Dockerfile de \texttt{src/resource-service}
+        (sección~\ref{sec:dockerfile}).
+  \item[77] \texttt{image}: nombre y versión de la imagen que queda construida (\texttt{1.0.0}).
+  \item[78--84] Variables de entorno que lee \texttt{application.properties}: dónde está su base, con qué usuario
+        entra, la clave del JWT y la dirección de notification-service. El host de la base es el nombre del
+        servicio (\texttt{db-solicitudes}): Docker tiene un DNS interno que lo traduce a la IP del contenedor.
+  \item[85--87] \texttt{depends\_on} con \texttt{condition: service\_healthy}: el servicio no arranca hasta que
+        su base esté \texttt{healthy}. Sin la condición, Compose solo esperaría a que el contenedor de la base
+        exista, y Spring Boot fallaría al no poder conectarse.
+  \item[88] \texttt{restart: unless-stopped}, igual que en la base. Es lo que mide B2 en el escenario
+        «servicio caído».
+  \item[89] Está en las dos redes: en \texttt{frontal} lo ve el gateway y en \texttt{datos} ve su base.
+        No tiene \texttt{ports} ni \texttt{container\_name}: por eso se puede escalar a tres réplicas.
+\end{description}
+
+\subsubsection*{Gateway}
+
+\IfFileExists{../docker-compose.yml}{%
+\lstinputlisting[language=yaml, firstline=107, lastline=127, firstnumber=107]{../docker-compose.yml}}{}
+
+\begin{description}
+  \item[108] Imagen oficial de Nginx con versión fija.
+  \item[109--110] Único puerto publicado del sistema: el 8080 del host va al 8080 del contenedor. El puerto del
+        host se puede cambiar en el \texttt{.env} si ya está ocupado.
+  \item[111--113] La configuración no se copia a una imagen nueva: se monta en solo lectura (\texttt{:ro}) desde
+        \texttt{src/gateway/}. Cambiar una ruta es editar el archivo y reiniciar el gateway.
+  \item[114--118] Healthcheck contra \texttt{/salud}, una ruta que responde el propio Nginx.
+  \item[119--125] El gateway espera a que los tres servicios estén \texttt{healthy}: así no recibe peticiones que
+        no puede atender.
+  \item[127] Solo en la red \texttt{frontal}.
+\end{description}
+
+\subsubsection*{Portainer, redes y volúmenes}
+
+\IfFileExists{../docker-compose.yml}{%
+\lstinputlisting[language=yaml, firstline=130, lastline=150, firstnumber=130]{../docker-compose.yml}}{}
+
+\begin{description}
+  \item[131--133] Portainer (versión fija) en el puerto 9443 con HTTPS. La primera vez pide crear un usuario
+        administrador; esa contraseña no se guarda en el repositorio.
+  \item[136] Portainer monta el socket de Docker para poder ver y manejar los contenedores. Es un riesgo: quien
+        controle Portainer controla Docker en esa máquina. En un servidor real habría que protegerlo; aquí solo
+        se usa en local.
+  \item[137] Volumen para que Portainer recuerde su configuración.
+  \item[141--144] Las dos redes de tipo \emph{bridge} (el tipo por defecto).
+  \item[146--150] Los cuatro volúmenes con nombre. \texttt{docker compose down} no los borra; \texttt{docker
+        compose down -v} sí (y con ellos los datos).
+\end{description}

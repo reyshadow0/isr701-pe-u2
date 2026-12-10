@@ -1,0 +1,100 @@
+% Autor: Mario Castro
+La figura~\ref{fig:despliegue} muestra lo que levanta \texttt{docker compose up}: nueve contenedores en dos redes y
+cuatro volúmenes con nombre. Hay una flecha por interacción y cada una lleva su protocolo. Desde fuera solo se puede
+entrar por el puerto 8080 (gateway) y por el 9443 (Portainer).
+
+\begin{figure}[H]
+  \centering
+  \begin{adjustbox}{max width=\textwidth}
+  \begin{tikzpicture}[
+      cont/.style={draw, rounded corners, fill=white, minimum width=2.6cm, minimum height=0.9cm,
+                   font=\footnotesize, align=center},
+      bd/.style={draw, fill=gray!10, minimum width=2.4cm, minimum height=0.8cm, font=\footnotesize, align=center},
+      etq/.style={font=\scriptsize, fill=white, inner sep=1pt},
+      vol/.style={draw, dashed, fill=yellow!10, minimum width=2.4cm, minimum height=0.8cm, font=\scriptsize,
+                  align=center},
+      >=Stealth]
+    \node[cont] (cliente) at (0,0) {Cliente\\(Postman / hey)};
+    \node[cont] (gw) at (4.8,0) {gateway\\Nginx 1.30 :8080};
+    \node[cont] (auth) at (11.6,2.4) {auth-service\\:8001};
+    \node[cont] (res) at (11.6,0) {resource-service :8002\\(1 o 3 réplicas)};
+    \node[cont] (noti) at (11.6,-2.4) {notification-service\\:8003};
+    \node[bd] (bdu) at (15.9,2.4) {db-usuarios\\PostgreSQL 17};
+    \node[bd] (bds) at (15.9,0) {db-solicitudes\\PostgreSQL 17};
+    \node[bd] (bdn) at (15.9,-2.4) {db-notificaciones\\PostgreSQL 17};
+    \node[cont] (port) at (4.8,-3.4) {Portainer :9443};
+    \node[cont, fill=gray!10] (dock) at (4.8,-5.2) {Docker Engine\\(docker.sock)};
+    % Volúmenes con nombre: los datos sobreviven aunque se borre el contenedor.
+    \node[vol] (vu) at (19.6,2.4) {volumen\\datos-usuarios};
+    \node[vol] (vs) at (19.6,0) {volumen\\datos-solicitudes};
+    \node[vol] (vn) at (19.6,-2.4) {volumen\\datos-notificaciones};
+    \node[vol] (vp) at (9.2,-5.2) {volumen\\datos-portainer};
+
+    \draw[->] (cliente) -- node[etq, above=2pt]{HTTP + JWT} (gw);
+    \draw[->] (gw.north east) -- node[etq, sloped, above=2pt]{HTTP /api/auth/*} (auth.west);
+    \draw[->] (gw.east) -- node[etq, above=2pt]{HTTP /api/v1/solicitudes} (res.west);
+    \draw[->] (gw.south east) -- node[etq, sloped, below=2pt]{HTTP /api/notifications} (noti.west);
+    \draw[->] (res.south) -- node[etq, right=2pt]{HTTP POST (aviso)} (noti.north);
+    \draw[->] (auth) -- node[etq, above=2pt]{JDBC} (bdu);
+    \draw[->] (res) -- node[etq, above=2pt]{JDBC} (bds);
+    \draw[->] (noti) -- node[etq, above=2pt]{JDBC} (bdn);
+    \draw[->] (cliente.south) |- node[etq, pos=0.75, above=2pt]{HTTPS} (port.west);
+    \draw[->] (port) -- node[etq, right=2pt]{API de Docker (socket)} (dock);
+    \draw[-] (bdu) -- node[etq, above=2pt]{monta} (vu);
+    \draw[-] (bds) -- node[etq, above=2pt]{monta} (vs);
+    \draw[-] (bdn) -- node[etq, above=2pt]{monta} (vn);
+    \draw[-] (port.south east) -- node[etq, sloped, above=2pt]{monta} (vp.north west);
+
+    \begin{scope}[on background layer]
+      \node[draw, dashed, rounded corners, fit=(gw)(auth)(noti)(port), inner sep=0.45cm,
+            label={[font=\scriptsize, anchor=south west]north west:red \texttt{frontal}}] {};
+      \node[draw, dotted, thick, rounded corners, fit=(auth)(bdu)(bdn), inner sep=0.25cm,
+            label={[font=\scriptsize, anchor=south east]north east:red \texttt{datos}}] {};
+    \end{scope}
+  \end{tikzpicture}
+  \end{adjustbox}
+  \caption{Contenedores desplegados con Docker Compose, sus redes y el protocolo de cada interacción}
+  \label{fig:despliegue}
+\end{figure}
+
+Decisiones que se ven en la figura:
+
+\begin{itemize}
+  \item \textbf{Una base por servicio.} Ningún servicio se conecta a la base de otro. Si resource-service necesita
+        saber quién es el usuario, lo lee del JWT; si necesita avisar, llama a notification-service.
+  \item \textbf{Dos redes.} El gateway está solo en \texttt{frontal}: aunque alguien lo comprometa, no tiene ruta
+        hacia las bases, que están solo en \texttt{datos}.
+  \item \textbf{Los servicios no publican puertos.} Solo el gateway publica el 8080. Por eso se puede escalar
+        resource-service a tres réplicas sin que choquen los puertos del host.
+  \item \textbf{El JWT se verifica en cada servicio} con la misma clave (\texttt{JWT\_SECRET}), sin preguntar a
+        auth-service en cada petición.
+\end{itemize}
+
+\subsection*{Relación con la arquitectura de la entrega 2}
+
+El C4 nivel 2 y nivel 3 del PFC (FORM-TL-02 y entrega 2) tiene cinco servicios detrás de un API Gateway: Usuarios,
+Cronograma, Solicitudes y documentos, Evaluación y actas y Notificaciones, cada uno con su base PostgreSQL, más
+MinIO para los PDF y RabbitMQ para los eventos. Lo desplegado aquí es un subconjunto de esa arquitectura
+(tabla~\ref{tab:c4-despliegue}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Contenedores del C4 del PFC frente a lo desplegado en esta práctica}
+  \label{tab:c4-despliegue}
+  \begin{adjustbox}{max width=\textwidth}
+  \begin{tabular}{lll}
+    \toprule
+    Contenedor del C4 (entrega 2) & En esta práctica & Diferencia \\
+    \midrule
+    API Gateway (Spring Cloud Gateway) & \texttt{gateway} (Nginx 1.30) & Nginx no valida el JWT: lo valida cada servicio \\
+    Usuarios                           & \texttt{auth-service}         & Mismo papel: cuentas, roles y emisión del JWT \\
+    Solicitudes y documentos           & \texttt{resource-service}     & Solo las operaciones de \texttt{/solicitudes} del contrato; sin PDF ni MinIO \\
+    Notificaciones                     & \texttt{notification-service} & Registra el aviso; no manda correos \\
+    RabbitMQ (eventos)                 & --                            & El aviso va por HTTP directo (ver sección~\ref{sec:patrones}) \\
+    Cronograma, Evaluación y actas     & --                            & Fuera del alcance de la práctica \\
+    --                                 & \texttt{portainer}            & Monitoreo de contenedores que pide la práctica \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}

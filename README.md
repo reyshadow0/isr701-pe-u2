@@ -7,6 +7,10 @@ Rivas Piloso Dayver Yahir.
 
 Parte del Proyecto Fin de Curso (sistema de gestión de pre-sustentaciones de la UTEQ) llevada a tres
 microservicios Spring Boot, cada uno con su base PostgreSQL, detrás de un API Gateway Nginx y con Portainer.
+El PFC que eligió CLQR es el de [`reyshadow0/isr701-pfc`](https://github.com/reyshadow0/isr701-pfc); su diseño
+de microservicios está en [`isr701-form-tl-02`](https://github.com/reyshadow0/isr701-form-tl-02) y el contrato del
+servicio principal en [`isr701-form-tl-03`](https://github.com/reyshadow0/isr701-form-tl-03) (copiado en
+`docs/api/openapi.yaml`).
 
 | Contenedor | Qué hace | Puerto |
 |---|---|---|
@@ -49,7 +53,7 @@ Para apagar: `docker compose down` (conserva los datos) o `docker compose down -
 
 ## Pruebas con Postman
 
-Importar `docs/api/PE-U2.postman_collection.json` en Postman y correr la colección completa (*Run collection*).
+Importar `docs/api/FORM-TL-03.postman_collection.json` en Postman y correr la colección completa (*Run collection*).
 Tiene los tres flujos de la guía con pruebas de código de estado y de estructura de la respuesta.
 Sin Postman, con Docker: `.\experimentos\pruebas-postman.ps1`.
 
@@ -71,7 +75,7 @@ CSV de `data/` no se editan nunca a mano. Después de medir:
 
 ```powershell
 python analysis/sumas.py       # escribe data/SHA256SUMS
-python analysis/analizar.py    # genera docs/tablas/*.tex y docs/figuras/*.png
+python analysis/analizar.py    # genera docs/tablas/*.tex y analysis/graficos/*.png
 ```
 
 Para comprobar que los datos no cambiaron (Git Bash): `cd data && sha256sum -c SHA256SUMS`.
@@ -104,7 +108,7 @@ pdflatex main
 /src/gateway/               nginx.conf y rutas.conf
 /experimentos/              scripts de B1, B2, B3 y pruebas (PowerShell) y la imagen de hey
 /data/                      CSV crudos y SHA256SUMS
-/analysis/                  analizar.py, sumas.py
+/analysis/                  analizar.py, sumas.py, Dockerfile y graficos/ (los gráficos que genera el script)
 /docs/api/                  openapi.yaml (contrato de FORM-TL-03) y colección de Postman
 /docs/                      main.tex, secciones, referencias.bib, PDF
 docker-compose.yml · .env.example · .gitignore · BITACORA.md
