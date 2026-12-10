@@ -1,0 +1,78 @@
+\subsection{resource-service y su correspondencia con el contrato}
+\label{sec:contrato}
+
+resource-service es el microservicio principal del PFC: maneja las \textbf{solicitudes de pre-sustentación}. Está
+hecho con Spring Boot 4.0.2 y Java 21, guarda los datos en su propia base PostgreSQL con JPA y verifica el JWT en
+cada petición con un filtro (\texttt{FiltroJwt}) antes de llegar al controlador. Implementa las cuatro operaciones
+de \texttt{/solicitudes} del contrato \texttt{docs/api/openapi.yaml} de FORM-TL-03, con las mismas rutas, los
+esquemas y códigos previstos para las operaciones implementadas (tabla~\ref{tab:contrato}). Las operaciones de documentos, reporte de
+similitud y reportes del periodo quedan para el PFC.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Operaciones del contrato y su implementación en \texttt{SolicitudController}}
+  \label{tab:contrato}
+  \begin{adjustbox}{max width=\textwidth}
+  \begin{tabular}{lllllll}
+    \toprule
+    Método & Ruta (\texttt{/api/v1}) & \texttt{operationId} & HU & Método Java & Éxito & Errores \\
+    \midrule
+    POST  & \texttt{/solicitudes}               & crearSolicitud         & HU-01        & \texttt{crear}         & 201 (200 si se repite la \texttt{Idempotency-Key}) & 400, 401, 403, 404, 500 \\
+    GET   & \texttt{/solicitudes}               & listarSolicitudes      & HU-04, HU-05 & \texttt{listar}        & 200 & 400, 401, 404, 500 \\
+    GET   & \texttt{/solicitudes/\{idSolicitud\}} & obtenerSolicitud     & HU-04        & \texttt{obtener}       & 200 & 400, 401, 404, 500 \\
+    PATCH & \texttt{/solicitudes/\{idSolicitud\}} & cambiarEstadoSolicitud & HU-03, HU-05 & \texttt{cambiarEstado} & 200 & 400, 401, 403, 404, 409, 500 \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+¿Cómo se cumple cada parte del contrato?:
+
+\begin{itemize}
+  \item \textbf{Esquemas.} Los records de \texttt{Dtos.java} tienen los mismos nombres y campos:
+        \texttt{SolicitudNueva} (\texttt{periodo} con la forma \texttt{SPA-2026-2027}, \texttt{tituloTrabajo} de
+        10 a 300 caracteres, \texttt{carrera}), \texttt{Solicitud} (con \texttt{id} UUID, \texttt{estudiante},
+        \texttt{estado}, \texttt{documentosEntregados}, \texttt{creadaEn}, \texttt{actualizadaEn}),
+        \texttt{CambioEstado}, \texttt{PaginaSolicitudes} e \texttt{InfoPagina}. Los estados son los cinco del
+        contrato.
+  \item \textbf{Roles.} Solo un \texttt{ESTUDIANTE} crea (si no, 403). Solo el \texttt{COORDINADOR} cambia el
+        estado (si no, 403). El coordinador ve todas las solicitudes; cualquier otro rol, solo las suyas. Si un
+        estudiante pide la de otro, recibe 404 y no 403, para no confirmar que existe.
+  \item \textbf{El estudiante sale del JWT}, no del cuerpo: \texttt{sub} (UUID), \texttt{nombre} y
+        \texttt{correo} se copian en la solicitud. resource-service nunca consulta la base de usuarios.
+  \item \textbf{Paginación y filtros.} \texttt{pagina} desde 0 y \texttt{tamano} de 1 a 50 (10 por defecto);
+        \texttt{periodo} y \texttt{estado} opcionales. Un periodo que no existe responde 404
+        \texttt{periodo-no-encontrado}.
+  \item \textbf{Idempotency-Key.} Si el mismo estudiante repite el \texttt{POST} con la misma clave, no se crea
+        otra solicitud: se devuelve la que ya existe con 200. El 201 lleva la cabecera \texttt{Location}.
+  \item \textbf{Cambios de estado.} \texttt{EstadoSolicitud.java} define qué cambios se permiten; los demás
+        responden 409. Como este servicio todavía no registra reportes de URKUND, pasar a
+        \texttt{LISTA\_PARA\_PREDEFENSA} siempre responde 409 (regla de HU-03). Cada cambio queda en la tabla
+        \texttt{historial\_estados} con su motivo.
+  \item \textbf{Errores.} Todos van como \texttt{Problema} (RFC 9457, \texttt{application/problem+json}) con los
+        mismos siete \texttt{type} del contrato, por ejemplo \texttt{datos-invalidos}, \texttt{sin-permiso} o
+        \texttt{estado-no-permitido}. El 401 lleva la cabecera \texttt{WWW-Authenticate}.
+\end{itemize}
+
+\textbf{Contrato frente a guía.} La guía pide que todas las respuestas usen \texttt{\{status, data, message,
+timestamp\}}, pero el contrato define las respuestas correctas sin ese sobre y los errores como Problema. Como el
+enunciado de la práctica baja la nota si los endpoints no coinciden con el contrato, resource-service sigue el
+contrato. Para cumplir también la guía, cada Problema lleva además \texttt{message}, \texttt{data} y
+\texttt{timestamp} (el esquema Problema del contrato no prohíbe campos extra), y auth-service y
+notification-service, que no están en el contrato, usan el sobre de la guía. Por la misma razón no hay
+\texttt{DELETE}: la guía pide un CRUD completo, pero el contrato no tiene esa operación.
+
+\begin{lstlisting}[language=Java, caption={crearSolicitud: rol, periodo, idempotencia, aviso y 201 con Location}, label={lst:crear}]
+UsuarioToken usuario = usuario(peticion);
+if (!usuario.esEstudiante()) {
+    throw Problema.sinPermiso("Esta operación requiere el rol de estudiante.");
+}
+validarPeriodo(nueva.periodo());
+...
+Solicitud guardada = repositorio.save(new Solicitud(nueva.periodo(), nueva.tituloTrabajo(),
+        nueva.carrera(), usuario, claveIdempotencia));
+notificaciones.avisar("SOLICITUD_CREADA", guardada.getId(), guardada.getTituloTrabajo(), token);
+return ResponseEntity.created(URI.create("/api/v1/solicitudes/" + guardada.getId()))
+        .body(SolicitudVista.de(guardada));
+\end{lstlisting}
