@@ -1,0 +1,48 @@
+% Autor: Luis Quintero
+\subsection{auth-service y notification-service}
+
+Estos dos servicios no están en el contrato de FORM-TL-03 (que es solo de Solicitudes), así que siguen la guía:
+todas sus respuestas usan el formato \texttt{\{status, data, message, timestamp\}}.
+
+\textbf{auth-service} (puerto 8001, base \texttt{db-usuarios}) tiene los tres endpoints de la guía:
+
+\begin{itemize}
+  \item \texttt{POST /api/auth/register}: crea el usuario con \texttt{correo}, \texttt{nombre},
+        \texttt{contrasena} y rol (\texttt{ESTUDIANTE}, \texttt{DIRECTOR} o \texttt{COORDINADOR}). Cada usuario
+        recibe un id UUID. La contraseña nunca se guarda: se guarda su hash BCrypt. Si el correo ya existe, 409.
+  \item \texttt{POST /api/auth/login}: si el correo y la contraseña coinciden, devuelve un JWT que vence en una
+        hora (\texttt{JWT\_EXP\_SEGUNDOS=3600}). Si no, 401 con el mismo mensaje en los dos casos (correo que no
+        existe o contraseña mala), para no dar pistas a quien intente adivinar cuentas.
+  \item \texttt{GET /api/auth/validate}: revisa el token del encabezado \texttt{Authorization} y devuelve el id,
+        el correo, el nombre, el rol y la hora de vencimiento.
+\end{itemize}
+
+El JWT lleva en \texttt{sub} el id del usuario y, como \emph{claims}, su rol, nombre y correo. Es lo que necesita el
+contrato de Solicitudes: el objeto \texttt{estudiante} de cada solicitud se arma con esos datos, sin que
+resource-service consulte la base de usuarios.
+
+\textbf{notification-service} (puerto 8003, base \texttt{db-notificaciones}) registra los avisos:
+
+\begin{itemize}
+  \item \texttt{POST /api/notifications}: lo llama resource-service cuando se crea una solicitud
+        (\texttt{SOLICITUD\_CREADA}) o cuando el coordinador cambia su estado (\texttt{ESTADO\_CAMBIADO}, el evento
+        \texttt{EstadoCambiado} del contrato), con el id de la solicitud y un detalle. Responde 201.
+  \item \texttt{GET /api/notifications?recursoId=}: lista los avisos de una solicitud. Es lo que comprueba el
+        flujo 3.
+\end{itemize}
+
+Los dos verifican el JWT con la misma clave \texttt{JWT\_SECRET}. Ninguno se conecta a la base de otro:
+resource-service no escribe en \texttt{db-notificaciones}, le pide a notification-service que lo haga
+(código~\ref{lst:aviso}).
+
+\begin{lstlisting}[language=Java, caption={Login: compara el hash BCrypt y emite el token}, label={lst:login}]
+return repositorio.findByCorreo(credenciales.correo().trim().toLowerCase())
+        .filter(u -> bcrypt.matches(credenciales.contrasena(), u.getHashContrasena()))
+        .map(u -> ResponseEntity.ok(Respuesta.de(200,
+                new Token(jwt.emitir(u), "Bearer", jwt.getSegundosDeVida()), "Sesión iniciada")))
+        .orElseGet(() -> ResponseEntity.status(401)
+                .body(Respuesta.de(401, null, "Correo o contraseña incorrectos")));
+\end{lstlisting}
+
+Una limitación que debemos señalar en esta versión de laboratorio: cualquiera puede registrarse con el rol
+\texttt{COORDINADOR}. En el PFC real ese rol lo asignaría únicamente un administrador.
