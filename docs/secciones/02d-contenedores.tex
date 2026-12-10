@@ -1,0 +1,76 @@
+\subsection{Contenerización con Docker y orquestación con Kubernetes}
+\label{sec:contenedores}
+
+\textbf{Máquina virtual frente a contenedor.} Una máquina virtual (VM) emula un computador completo: el hipervisor
+le da CPU memoria y disco virtuales y adentro corre un sistema operativo invitado entero con su propio núcleo.
+Un contenedor no trae núcleo propio: es un proceso del sistema anfitrión aislado con dos mecanismos del núcleo de
+Linux, los \emph{namespaces} (cada contenedor ve sus propios procesos, red y archivos) y los \emph{cgroups} (que
+limitan cuánta CPU y memoria puede usar). Por eso un contenedor arranca en segundos y pesa megabytes pero mientras en una
+VM tarda más y pesa gigabytes. Giallorenzo \emph{et al.}~\cite{Giallorenzo2021} midieron contenedores y máquinas
+virtuales contra la ejecución directa en el hardware (\emph{bare-metal}) y publicaron un conjunto de pruebas de
+referencia para elegir la tecnología según el tipo de aplicación, su punto de partida es que la virtualización
+tiene un costo que hay que medir y que depende del recurso que más use la aplicación. En Windows Docker Desktop
+corre los contenedores dentro de una VM liviana de WSL2 así que en nuestras computadoras hay las dos capas.
+
+\textbf{Arquitectura de Docker.} El \emph{daemon} (\texttt{dockerd}) es el servicio que construye imágenes y corre
+contenedores; el cliente \texttt{docker} le manda órdenes por una API (en Linux, por el socket
+\texttt{/var/run/docker.sock}, el mismo que usa Portainer). Una \textbf{imagen} es una plantilla de solo lectura
+hecha de capas; un \textbf{contenedor} esta es una imagen en ejecución con una capa de escritura encima; un
+\textbf{registro} (Docker Hub) guarda y reparte las imágenes.
+
+\textbf{Dockerfile.} Es la receta de la imagen. Las instrucciones principales son \texttt{FROM} (imagen base),
+\texttt{WORKDIR}, \texttt{COPY}, \texttt{RUN} (ejecuta un comando y guarda el resultado como capa), \texttt{USER},
+\texttt{EXPOSE}, \texttt{HEALTHCHECK} y \texttt{ENTRYPOINT} o \texttt{CMD}. Las instrucciones que modifican el sistema de archivos crean capas, y Docker
+reutiliza las capas que no cambiaron: por eso conviene copiar primero lo que cambia poco (las dependencias) y al
+final el código. Con varias etapas (\emph{multi-stage}) se compila en una imagen grande y se copia solo el
+resultado a una imagen chica (código~\ref{lst:multistage}).
+
+\begin{lstlisting}[language=docker, caption={Idea del multi-stage (resumen del Dockerfile de resource-service)}, label={lst:multistage}]
+FROM maven:3.9.16-eclipse-temurin-21-alpine AS builder
+RUN mvn -B -q package -DskipTests
+FROM eclipse-temurin:21.0.13.1_2-jre-alpine
+COPY --from=builder /build/target/app.jar app.jar
+\end{lstlisting}
+
+\textbf{Docker Compose.} Describe en un archivo YAML varios contenedores que trabajan juntos: servicios, redes,
+volúmenes, variables de entorno y el orden de arranque. Con \texttt{docker compose up} se levanta todo y con
+\texttt{--scale} se piden varias réplicas de un servicio, pero todo en una sola máquina.
+
+\textbf{Kubernetes.} Cuando hay varias máquinas hace falta un orquestador.
+En Kubernetes un \textbf{pod} es la
+unidad mínima (uno o más contenedores que comparten red); un \textbf{deployment} declara cuántas réplicas de un pod
+se quieren y las mantiene (si un pod muere, crea otro); un \textbf{service} da un nombre y una IP estable a un grupo
+de pods y reparte el tráfico entre ellos; un \textbf{ingress} es la puerta HTTP de entrada, parecida a nuestro
+gateway. Una pieza clave es el planificador (\emph{scheduler}), que decide en qué máquina corre cada pod. Carrión
+\cite{Carrin2022} revisa la investigación sobre ese planificador, lo describe como la tarea del orquestador que
+asigna los recursos físicos a los contenedores y propone una taxonomía de las técnicas según la calidad de servicio
+que buscan (tiempo de respuesta, energía, uso de recursos).
+
+\textbf{Despliegue blue-green y canary.} En \emph{blue-green} se tienen dos entornos iguales: el azul atiende y el
+verde recibe la versión nueva; cuando el verde está probado, el balanceador cambia todo el tráfico de golpe, y si
+algo falla se vuelve al azul. En \emph{canary} la versión nueva recibe primero una parte pequeña del tráfico (por
+ejemplo, el 5~\%) y se aumenta si las métricas siguen bien. Con nuestro Nginx se podría hacer un canary dando más
+peso a un \texttt{server} que a otro dentro del mismo \texttt{upstream}.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[capa/.style={draw, minimum width=3.2cm, minimum height=0.55cm, font=\footnotesize},
+                      >=Stealth]
+    \node[capa, fill=gray!10] (hw1) at (0,0) {Hardware};
+    \node[capa, above=0pt of hw1] (hv) {Hipervisor};
+    \node[capa, above=0pt of hv, minimum width=1.55cm, xshift=-0.825cm] (so1) {SO invitado};
+    \node[capa, right=0pt of so1, minimum width=1.55cm] (so2) {SO invitado};
+    \node[capa, above=0pt of so1, minimum width=1.55cm] (a1) {App A};
+    \node[capa, above=0pt of so2, minimum width=1.55cm] (a2) {App B};
+    \node[font=\footnotesize\bfseries, above=0.15cm of a1, xshift=0.8cm] {Máquinas virtuales};
+
+    \node[capa, fill=gray!10] (hw2) at (5,0) {Hardware};
+    \node[capa, above=0pt of hw2] (so) {SO anfitrión (un núcleo)};
+    \node[capa, above=0pt of so] (de) {Docker Engine};
+    \node[capa, above=0pt of de, minimum width=1.55cm, xshift=-0.825cm] (c1) {Contenedor A};
+    \node[capa, above=0pt of de, minimum width=1.55cm, xshift=0.825cm] (c2) {Contenedor B};
+    \node[font=\footnotesize\bfseries, above=0.15cm of c1, xshift=0.8cm] {Contenedores};
+  \end{tikzpicture}
+  \caption{Capas de una máquina virtual y de un contenedor}
+  \label{fig:vm-contenedor}
+\end{figure}
