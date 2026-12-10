@@ -1,0 +1,31 @@
+% Autor: Mario Castro. Cada fila está en su propio archivo (14-ia-<nombre>.tex) y la sube su dueño.
+La tabla~\ref{tab:ia} declara el uso de inteligencia artificial en esta práctica. Las mediciones, las capturas y el
+video los hicimos nosotros en nuestras máquinas.
+
+% Arma las filas antes de la tabla: si falta el archivo de alguien, sale una fila en rojo en vez de un error.
+% (\@@input es el \input de TeX: no deja nada suelto entre la última fila y \bottomrule.)
+\makeatletter
+\def\filasia{}
+\def\agregarfilaia#1{%
+  \IfFileExists{secciones/14-ia-#1.tex}%
+    {\g@addto@macro\filasia{\@@input secciones/14-ia-#1.tex }}%
+    {\g@addto@macro\filasia{\multicolumn{4}{l}{\pendiente{falta secciones/14-ia-#1.tex}} \\}}}
+\agregarfilaia{mario}
+\agregarfilaia{steffanny}
+\agregarfilaia{luis}
+\agregarfilaia{dayver}
+\makeatother
+
+\begin{xltabular}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.4cm}}
+  \caption{Declaración de uso de inteligencia artificial}\label{tab:ia}\\
+  \toprule
+  Integrante & Herramienta y versión & Para qué se usó & Cómo se verificó \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Integrante & Herramienta y versión & Para qué se usó & Cómo se verificó \\
+  \midrule
+  \endhead
+  \filasia
+  \bottomrule
+\end{xltabular}
