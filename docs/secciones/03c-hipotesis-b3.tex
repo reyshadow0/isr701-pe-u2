@@ -1,0 +1,15 @@
+% Autor: Dayver Rivas. Se sube ANTES de correr B3 (la fecha del commit lo demuestra).
+\subsection*{H3 (experimento B3: 1 y 3 réplicas)}
+
+Todo corre en una sola máquina: los clientes (hey), el gateway, las réplicas y la base comparten la misma CPU.
+
+\begin{itemize}
+  \item \textbf{Rendimiento.} Con 3 réplicas el rendimiento (solicitudes por segundo) subirá, pero mucho menos que
+        3 veces (esperamos menos de 1,5 veces), porque las tres réplicas compiten por los mismos núcleos y usan la
+        misma base de datos.
+  \item \textbf{Latencia.} La latencia media y el p95 bajarán un poco con 3 réplicas, porque las 20 peticiones
+        concurrentes se reparten y hacen menos cola en cada réplica.
+  \item \textbf{Errores.} 0~\% en todas las configuraciones (el puerto 8081 no tiene límite de peticiones).
+  \item \textbf{Gateway.} Pasar por el gateway sumará poco a la latencia media (menos de 2~ms frente a ir directo
+        al servicio), porque Nginx solo reenvía.
+\end{itemize}
