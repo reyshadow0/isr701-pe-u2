@@ -20,6 +20,7 @@ es una sesión de trabajo; si trabajaron juntos, empieza «Qué hice» con «Pre
 | Fecha | Qué hice | Problemas y cómo los resolví |
 |---|---|---|
 | 10/12/2026 | Integré el microservicio de usuarios y autenticación (src/auth-service) con registro, inicio de sesión usando hash BCrypt, emisión/validación de JWT de 1 hora y su Dockerfile multietapa en el puerto 8001. | Revisé que las variables de entorno de application.properties coincidieran con docker-compose.yml (DB_HOST, DB_NAME, DB_USER, DB_PASSWORD y JWT_SECRET) y que los claims del token incluyeran sub (UUID), rol, nombre y correo requeridos por resource-service. Queda pendiente integrar notification-service y ejecutar las pruebas de los tres flujos. |
+| 10/12/2026 | Integré el microservicio de notificaciones (src/notification-service) en el puerto 8003 con su filtro de verificación JWT, endpoints POST/GET /api/notifications y su Dockerfile multietapa, y levanté el docker-compose completo en mi equipo. | El puerto 8080 estaba ocupado en mi máquina, así que ajusté GATEWAY_PUERTO=8090 en mi .env local y recreé el gateway; los ocho contenedores levantaron y los microservicios junto con el gateway quedaron en estado healthy. |
 
 
 ## Rivas Piloso Dayver Yahir
