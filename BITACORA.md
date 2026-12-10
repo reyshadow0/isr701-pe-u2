@@ -19,6 +19,7 @@ es una sesión de trabajo; si trabajaron juntos, empieza «Qué hice» con «Pre
 
 | Fecha | Qué hice | Problemas y cómo los resolví |
 |---|---|---|
+| 10/12/2026 | Integré el microservicio de usuarios y autenticación (src/auth-service) con registro, inicio de sesión usando hash BCrypt, emisión/validación de JWT de 1 hora y su Dockerfile multietapa en el puerto 8001. | Revisé que las variables de entorno de application.properties coincidieran con docker-compose.yml (DB_HOST, DB_NAME, DB_USER, DB_PASSWORD y JWT_SECRET) y que los claims del token incluyeran sub (UUID), rol, nombre y correo requeridos por resource-service. Queda pendiente integrar notification-service y ejecutar las pruebas de los tres flujos. |
 
 
 ## Rivas Piloso Dayver Yahir
