@@ -58,5 +58,27 @@ de esos archivos.
         \texttt{analysis/analizar.py} a partir de esos CSV.
 \end{itemize}
 
-\pendiente{Mario: el viernes, con la tabla de máquinas, anota la fecha y hora de las corridas de cada experimento
-(salen de la columna fecha\_hora de cada CSV) y cualquier cosa rara que haya pasado mientras se medía.}
+\subsection{Cuándo se midió y qué pasó durante las corridas}
+
+Las fechas y horas salen de la columna \texttt{fecha\_hora} de cada CSV (hora de Ecuador, UTC$-5$).
+
+\begin{itemize}
+  \item \textbf{B1} (Steffanny, equipo SLOOR): 11/12/2026, de 00:11 a 00:24, tres corridas seguidas de cada variante.
+        En la tercera corrida, en las dos variantes, la construcción con caché y el arranque tardaron casi la
+        mitad que en las dos primeras (con caché unos 16~s frente a unos 31~s; arranque unos 14,6~s frente a unos
+        29~s). Por eso las desviaciones de la tabla~\ref{tab:b1}
+        son grandes. SLOOR tiene 7,3~GB de RAM y Docker tenía asignados 3,5~GB.
+  \item \textbf{B2} (Mario, equipo PCMASTER): 10/12/2026, de 17:29 a 17:33, cinco repeticiones de cada
+        escenario. Con la base detenida, la primera consulta de tres repeticiones tardó unos 2~s y la de las otras
+        dos unos 24~ms; los 2~s coinciden con el tiempo máximo de espera de conexión del servicio
+        (\texttt{connection-timeout} de 2000~ms).
+  \item \textbf{B3} (Dayver, equipo DESKTOP-I6FPV0I): 10/12/2026, de 20:54 a 20:55, tres corridas por
+        configuración después del calentamiento. En las tres configuraciones la primera corrida fue la más lenta y
+        la tercera la más rápida, porque la JVM siguió calentando después de la corrida descartada
+        (sección~\ref{sec:discusion}).
+  \item \textbf{Pruebas de Postman} (Luis): \pendiente{fecha y hora de la corrida de \texttt{pruebas-postman.ps1},
+        cuando Luis la suba.}
+\end{itemize}
+
+Los cuatro equipos no son iguales (tabla~\ref{tab:entorno}): por eso cada experimento compara configuraciones
+medidas en la misma máquina y no se comparan números de un experimento con los de otro.

@@ -1,24 +1,32 @@
-% Autor: Mario Castro. Lo que depende de los números se completa el jueves con las tablas de B1, B2 y B3.
+% Autor: Mario Castro. Números de las tablas B1 (Steffanny), B2 (Mario) y B3 (Dayver).
 \subsection{Decisiones de contenerización y despliegue para el PFC}
 \label{sec:decisiones-pfc}
 
 Con lo medido, estas son las decisiones que el equipo lleva al PFC (sistema de pre-sustentaciones):
 
 \begin{enumerate}
-  \item \textbf{Dockerfile multi-stage en los cinco servicios del C4.} \pendiente{con la tabla B1: cuántos MB y qué
-        porcentaje se ahorra por imagen, y si el tiempo de construcción con caché justifica mantener primero el
-        \texttt{pom.xml}.}
+  \item \textbf{Dockerfile multi-stage en los cinco servicios del C4.} En B1 la imagen multi-stage de Solicitudes pesó
+        124,99~MiB frente a 396,42~MiB de la de una etapa: 271,43~MiB menos por imagen, un 68,5~\% (tabla~\ref{tab:b1}).
+        Con cinco servicios son más de 1,3~GiB que no se suben ni se descargan en cada despliegue. Copiar primero el
+        \texttt{pom.xml} también se mantiene: después de cambiar una línea, la imagen multi-stage se reconstruyó en
+        25,64~s frente a 88,17~s sin caché, un 71~\% menos. El arranque hasta \texttt{healthy} no cambió (24,02 frente
+        a 24,61~s), porque depende del arranque de la JVM y no del tamaño de la imagen.
   \item \textbf{\texttt{restart: unless-stopped} y healthchecks en todos los servicios, pero no bastan para la
         disponibilidad.} En B2, cada caída del proceso dejó el API 5,6~s sin responder y, con la base detenida,
         el servicio respondió 500 hasta 6,3~s después de encenderla. El día de las pre-sustentaciones, cuando
         estudiantes y coordinadores usan el sistema al mismo tiempo, esa ventana se nota: Solicitudes necesita al
         menos dos réplicas para que una caída no deje sin servicio a nadie.
-  \item \textbf{Escalar Solicitudes solo cuando haya más de una máquina.} \pendiente{con la tabla B3: si tres
-        réplicas en un solo computador mejoraron o no el p95 y el rendimiento; si no mejoraron, el escalado se deja
-        para un despliegue con varias máquinas (Kubernetes) y no se activa en el compose del PFC.}
-  \item \textbf{Mantener el API Gateway, con dos instancias en producción.} \pendiente{con la tabla B3: cuántos ms
-        suma el gateway frente a ir directo; si es poco, su costo no justifica quitarlo, y el riesgo que queda es
-        que sea un punto único de falla.}
+  \item \textbf{Escalar Solicitudes solo cuando haya más de una máquina.} En B3, tres réplicas en el mismo computador
+        rindieron menos que una: el rendimiento bajó de 946,39 a 783,75~solicitudes por segundo y el p95 subió de
+        36,24 a 51,03~ms (tabla~\ref{tab:b3}), porque las réplicas compartían CPU y base de datos. En el compose del
+        PFC Solicitudes queda con una réplica; las dos réplicas del punto anterior se activan cuando el sistema
+        corra en varias máquinas con un orquestador (Kubernetes), que es donde suman capacidad.
+  \item \textbf{Mantener el API Gateway, con dos instancias en producción.} En B3 el gateway sumó 8,91~ms a la latencia
+        media (20,27 frente a 11,36~ms yendo directo) y le quitó un 44~\% al rendimiento. Es un costo real, pero se
+        mantiene porque es la única entrada al sistema, aplica el límite de peticiones y traduce la ruta
+        \texttt{/api/resources} del enunciado a la del contrato. Antes del PFC se agrega \texttt{keepalive} en el
+        \texttt{upstream} y se repite B3 para ver cuánto de esos 8,91~ms se recupera (sección~\ref{sec:discusion}).
+        Con dos instancias se quita el punto único de falla.
   \item \textbf{Circuit breaker en la llamada de Solicitudes a Notificaciones} (sección~\ref{sec:discusion}), para que
         una caída de Notificaciones no alargue cada petición en 2~s.
 \end{enumerate}
