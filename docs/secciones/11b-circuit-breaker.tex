@@ -1,0 +1,44 @@
+% Autor: Mario Castro
+\subsection{¿Qué ocurre si resource-service cae? Circuit breaker}
+
+En B2 se vio qué pasa hoy: mientras el proceso está caído, el gateway no tiene a quién enviar la petición y
+responde 503 con el mensaje de error del propio Nginx, y Docker lo vuelve a arrancar gracias a
+\texttt{restart: unless-stopped}. En las cinco repeticiones el servicio estuvo sin atender 5,59~s en promedio (desde
+que murió el proceso hasta que el API volvió a responder 200), y casi todo ese tiempo fue el arranque de Spring
+Boot: Docker lo relanzó a los 0,80~s.
+Con el modelo de fallos de la Unidad 1, es un \textbf{fallo por caída} (\emph{crash}): el proceso deja de responder
+del todo y no manda respuestas erróneas.
+
+Que se recupere solo no evita el otro problema: el efecto en cascada. resource-service llama a
+notification-service cada vez que se crea o modifica una solicitud. Si notification-service se pone lento, cada
+petición de resource-service queda esperando, los hilos se agotan y la caída de un servicio secundario termina
+tumbando al principal. Soldani \emph{et al.}~\cite{Soldani2024} estudian justamente cómo explicar estas fallas en
+cascada a partir de los registros, y mencionan los \emph{circuit breakers} y los \emph{bulkheads} como las medidas
+para que una falla de origen no se propague.
+
+Hoy el sistema tiene solo una parte de esa defensa: la llamada a notification-service tiene un tiempo de espera de
+2~s y, si falla, la solicitud se guarda igual y el problema se anota en el log (código~\ref{lst:degradacion}).
+
+\begin{lstlisting}[language=Java, caption={Degradación actual en ClienteNotificaciones}, label={lst:degradacion}]
+} catch (RestClientException e) {
+    LOG.warn("No se pudo avisar a notification-service ...");
+}
+\end{lstlisting}
+
+Lo que falta es que deje de intentar mientras el otro servicio esté caído. Un \textbf{circuit breaker} tiene tres
+estados:
+
+\begin{itemize}
+  \item \textbf{Cerrado}: las llamadas pasan normalmente y se cuentan los fallos.
+  \item \textbf{Abierto}: si en una ventana de, por ejemplo, 10 llamadas falla el 50~\%, el circuito se abre y
+        durante 30~s ni siquiera se intenta: se responde al momento con la alternativa (guardar el aviso
+        pendiente).
+  \item \textbf{Semiabierto}: pasado ese tiempo se dejan pasar unas pocas llamadas de prueba; si salen bien, se
+        vuelve a cerrar.
+\end{itemize}
+
+La propuesta concreta para este sistema es usar Resilience4j en resource-service, alrededor de
+\texttt{ClienteNotificaciones.avisar()}, con esos umbrales, y que la alternativa guarde el aviso en una tabla de
+pendientes para reenviarlo después. Se verificaría con una prueba igual a B2: detener notification-service, crear
+20 solicitudes y medir que, después de abrirse el circuito, la latencia de \texttt{POST /api/v1/solicitudes} vuelve
+a ser la normal en vez de sumar los 2~s del tiempo de espera.

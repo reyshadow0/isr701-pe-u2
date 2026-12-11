@@ -8,6 +8,7 @@ es una sesión de trabajo; si trabajaron juntos, empieza «Qué hice» con «Pre
 
 | Fecha | Qué hice | Problemas y cómo los resolví |
 |---|---|---|
+|10/12/2026|agregué capturas de pantalla sobre que todos los contenedores estén en healthy, otra captura de portainer, y otra captura de caída y recuperación.Tambien se corrio el experimento B2 y se genero su tabla y su grafico.|Tuve un problema al arrancar el docker compose pero fue solucionado con claves temporales puestas en .env pero que estarán en el .gitignore|
 
 
 ## Loor Suárez Steffanny del Rocío

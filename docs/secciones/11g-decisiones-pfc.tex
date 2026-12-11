@@ -1,0 +1,24 @@
+% Autor: Mario Castro. Lo que depende de los números se completa el jueves con las tablas de B1, B2 y B3.
+\subsection{Decisiones de contenerización y despliegue para el PFC}
+\label{sec:decisiones-pfc}
+
+Con lo medido, estas son las decisiones que el equipo lleva al PFC (sistema de pre-sustentaciones):
+
+\begin{enumerate}
+  \item \textbf{Dockerfile multi-stage en los cinco servicios del C4.} \pendiente{con la tabla B1: cuántos MB y qué
+        porcentaje se ahorra por imagen, y si el tiempo de construcción con caché justifica mantener primero el
+        \texttt{pom.xml}.}
+  \item \textbf{\texttt{restart: unless-stopped} y healthchecks en todos los servicios, pero no bastan para la
+        disponibilidad.} En B2, cada caída del proceso dejó el API 5,6~s sin responder y, con la base detenida,
+        el servicio respondió 500 hasta 6,3~s después de encenderla. El día de las pre-sustentaciones, cuando
+        estudiantes y coordinadores usan el sistema al mismo tiempo, esa ventana se nota: Solicitudes necesita al
+        menos dos réplicas para que una caída no deje sin servicio a nadie.
+  \item \textbf{Escalar Solicitudes solo cuando haya más de una máquina.} \pendiente{con la tabla B3: si tres
+        réplicas en un solo computador mejoraron o no el p95 y el rendimiento; si no mejoraron, el escalado se deja
+        para un despliegue con varias máquinas (Kubernetes) y no se activa en el compose del PFC.}
+  \item \textbf{Mantener el API Gateway, con dos instancias en producción.} \pendiente{con la tabla B3: cuántos ms
+        suma el gateway frente a ir directo; si es poco, su costo no justifica quitarlo, y el riesgo que queda es
+        que sea un punto único de falla.}
+  \item \textbf{Circuit breaker en la llamada de Solicitudes a Notificaciones} (sección~\ref{sec:discusion}), para que
+        una caída de Notificaciones no alargue cada petición en 2~s.
+\end{enumerate}

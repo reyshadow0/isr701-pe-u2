@@ -1,0 +1,2 @@
+experimento,equipo,usuario,fecha_hora,so,cpu,nucleos,hilos,ram_gb,docker,docker_cpus,docker_ram_gb
+B2,PCMASTER,PC,2026-12-10T17:29:04.371-05:00,Microsoft Windows 11 Pro for Workstations 10.0.26300,Intel(R) Core(TM) i7-14700,20,28,63.7,29.9.3,28,31.2

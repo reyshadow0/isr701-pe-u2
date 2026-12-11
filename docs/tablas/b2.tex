@@ -1,0 +1,17 @@
+% Generado por analysis/analizar.py: no editar a mano.
+\begin{table}[H]
+\centering
+\small
+\caption{B2: respuesta y recuperación ante fallos (media $\pm$ desviación estándar)}
+\label{tab:b2}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrllrrrr}
+\toprule
+Escenario & n & Código del API & Código auth & Hasta unhealthy (s) & Hasta reinicio (s) & Hasta healthy (s) & Hasta API 200 (s) \\
+\midrule
+bd detenida & 5 & 500 & 200 & 35,43 $\pm$ 0,12 & -- & 7,65 $\pm$ 0,05 & 6,30 $\pm$ 0,13 \\
+servicio caido & 5 & 503 & -- & -- & 0,80 $\pm$ 0,08 & 5,47 $\pm$ 0,56 & 5,59 $\pm$ 0,56 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

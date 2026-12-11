@@ -1,0 +1,31 @@
+% Autor: Mario Castro
+\subsection{B2: base de datos detenida y servicio caído}
+
+La tabla~\ref{tab:b2} resume las cinco repeticiones de cada escenario. En «bd detenida», el tiempo hasta
+\texttt{unhealthy} se cuenta desde que se detiene la base, y los tiempos hasta \texttt{healthy} y hasta API 200 se
+cuentan desde que se vuelve a encender. En «servicio caído», todos se cuentan desde que termina el proceso.
+
+\tablagenerada{b2.tex}
+
+\figuragenerada{b2.png}{0.65}{B2: segundos hasta que el API vuelve a responder 200, por escenario}
+
+\textbf{Base de datos detenida.} En las cinco repeticiones el API respondió \textbf{500} con un Problema
+\texttt{error-interno} y el mensaje «La base de datos de solicitudes no responde», nunca un 200 con datos viejos ni
+una petición colgada. El tiempo de esa respuesta tuvo dos valores: unos 2\,015 a 2\,021~ms en tres repeticiones y
+unos 23~ms en dos. Los 2~s coinciden con el \texttt{connection-timeout} de 2\,000~ms del pool de conexiones; los
+23~ms son, probablemente, peticiones que tomaron una conexión ya abierta y fallaron al instante al encontrarla
+cortada. Mientras la base estaba caída, auth-service siguió respondiendo \textbf{200}. El healthcheck marcó
+resource-service como \texttt{unhealthy} a los 35,43~s en promedio (desviación de 0,13~s): son los 3 fallos
+seguidos que pide el healthcheck, con una consulta cada 10~s. Al encender la base, el API volvió a responder 200 a
+los 6,30~s (0,13~s) y el contenedor volvió a \texttt{healthy} a los 7,65~s (0,05~s). El API se recupera antes de
+que Docker lo marque como sano, porque el healthcheck pregunta cada 10~s.
+
+\textbf{Servicio caído.} Mientras el proceso estaba muerto, el gateway respondió \textbf{503} («El servicio no está
+disponible en este momento») en menos de 1~ms, sin esperar a un servicio que no existe. Docker volvió a arrancar el
+contenedor a los 0,80~s en promedio (0,08~s) gracias a \texttt{restart: unless-stopped}, el contenedor quedó
+\texttt{healthy} a los 5,47~s (0,56~s) y el API respondió 200 a los 5,59~s (0,56~s). Casi todo ese tiempo es el
+arranque de Spring Boot, no el reinicio de Docker.
+
+\textbf{Frente a la hipótesis H2.} Se cumplió en todo: el API respondió 500 en menos de 3~s (el máximo fue
+2\,020,8~ms), auth-service siguió en 200, el \texttt{unhealthy} llegó entre 20 y 40~s (35,4~s), Docker reinició el
+servicio en menos de 2~s (0,8~s) y el API volvió a 200 en menos de 15~s (5,6~s).

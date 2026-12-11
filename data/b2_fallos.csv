@@ -1,0 +1,11 @@
+corrida,escenario,codigo_api_durante,mensaje_api_durante,ms_api_durante,codigo_api_unhealthy,codigo_auth_durante,s_hasta_unhealthy,s_hasta_reinicio,s_hasta_healthy,s_hasta_api_200,reinicios_docker,equipo,usuario,fecha_hora
+1,bd_detenida,500,La base de datos de solicitudes no responde. Inténtelo más tarde.,2020.8,500,200,35.239,,7.636,6.081,0,PCMASTER,PC,2026-12-10T17:29:52.822-05:00
+1,servicio_caido,503,El servicio no está disponible en este momento.,0.8,,,,0.769,5.15,5.263,1,PCMASTER,PC,2026-12-10T17:29:58.293-05:00
+2,bd_detenida,500,La base de datos de solicitudes no responde. Inténtelo más tarde.,23.6,500,200,35.529,,7.616,6.305,0,PCMASTER,PC,2026-12-10T17:30:44.215-05:00
+2,servicio_caido,503,El servicio no está disponible en este momento.,0.7,,,,0.862,5.004,5.12,1,PCMASTER,PC,2026-12-10T17:30:49.541-05:00
+3,bd_detenida,500,La base de datos de solicitudes no responde. Inténtelo más tarde.,23.5,500,200,35.416,,7.724,6.427,0,PCMASTER,PC,2026-12-10T17:31:35.488-05:00
+3,servicio_caido,503,El servicio no está disponible en este momento.,0.7,,,,0.673,5.97,6.101,1,PCMASTER,PC,2026-12-10T17:31:41.815-05:00
+4,bd_detenida,500,La base de datos de solicitudes no responde. Inténtelo más tarde.,2015.4,500,200,35.553,,7.606,6.286,0,PCMASTER,PC,2026-12-10T17:32:27.803-05:00
+4,servicio_caido,503,El servicio no está disponible en este momento.,0.9,,,,0.842,6.18,6.29,1,PCMASTER,PC,2026-12-10T17:32:34.302-05:00
+5,bd_detenida,500,La base de datos de solicitudes no responde. Inténtelo más tarde.,2014.9,500,200,35.406,,7.676,6.378,0,PCMASTER,PC,2026-12-10T17:33:20.255-05:00
+5,servicio_caido,503,El servicio no está disponible en este momento.,0.7,,,,0.844,5.062,5.175,1,PCMASTER,PC,2026-12-10T17:33:25.650-05:00
