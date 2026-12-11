@@ -1,0 +1,79 @@
+% Autor: Luis Quintero
+\subsection{APIs RESTful: diseño, documentación y seguridad con JWT}
+\label{sec:rest}
+
+\textbf{Los seis principios de REST.} REST es un estilo de arquitectura para sistemas en red que Roy Fielding
+describió en su tesis doctoral del año 2000~\cite{Fielding2000}. Un API es REST si cumple seis restricciones: (1)
+\emph{cliente-servidor}, la interfaz separada de los datos; (2) \emph{sin estado}, cada petición trae todo lo
+necesario para atenderla y el servidor no guarda la sesión; (3) \emph{caché}, las respuestas dicen si se pueden
+guardar; (4) \emph{interfaz uniforme}, recursos identificados por URI y manipulados con representaciones como JSON;
+(5) \emph{sistema en capas}, el cliente no sabe si habla con el servidor final o con un intermediario, como nuestro
+gateway; y (6) \emph{código bajo demanda}, la única opcional. La restricción «sin estado» es la que permite tener
+tres réplicas de resource-service: como la sesión viaja en el JWT, cualquier réplica puede atender cualquier
+petición.
+
+\textbf{Recursos, URI y verbos.} Los recursos se nombran con sustantivos en plural
+(\texttt{/api/v1/solicitudes}) y la acción la dice el verbo HTTP. \texttt{GET} es \emph{seguro} (no cambia nada) e
+\emph{idempotente}; \texttt{PUT} y \texttt{DELETE} no son seguros pero sí idempotentes (repetirlos deja el mismo
+resultado); \texttt{POST} no es ni lo uno ni lo otro (dos \texttt{POST} crean dos solicitudes). Los códigos de
+estado dicen qué pasó: 200 correcto, 201 creado, 400 datos inválidos, 401 sin token o token inválido, 404 no
+existe, 429 demasiadas peticiones, 500 error del servidor y 503 servicio no disponible. Nombrar bien importa: Palma
+\emph{et al.}~\cite{Palma2022} analizaron 19 APIs REST de aplicaciones IoT con su herramienta REST-Ling y
+encontraron que los antipatrones lingüísticos (malos nombres de recursos, de parámetros o en la documentación) son
+frecuentes, con una precisión de detección de más del 80~\%.
+
+\textbf{OpenAPI 3.0.} Es un formato YAML o JSON para describir un API: rutas, parámetros, cuerpos, respuestas,
+esquemas y seguridad. En FORM-TL-03 escribimos el contrato \texttt{docs/api/openapi.yaml}; en esta práctica el
+código tiene que coincidir con él. Ese contrato usa para todos los errores el formato \emph{Problem Details} del
+RFC 9457 (\texttt{application/problem+json}): un objeto con \texttt{type}, \texttt{title}, \texttt{status},
+\texttt{detail} e \texttt{instance}, así el cliente lee igual cualquier error.
+
+\textbf{JWT.} Un JSON Web Token (RFC 7519~\cite{Jones2015}) tiene tres partes en Base64URL separadas por puntos:
+la \emph{cabecera} (el algoritmo: HS256, HS384 o HS512, que la librería jjwt elige según el largo de la clave
+\texttt{JWT\_SECRET}), la \emph{carga}
+(\emph{claims}: \texttt{sub} con el id del usuario, que es un UUID, \texttt{rol}, \texttt{nombre},
+\texttt{correo}, \texttt{iat} y \texttt{exp}) y la \emph{firma}. El servidor firma con una clave secreta; quien tenga la misma clave puede comprobar que nadie cambió el contenido.
+Cabe señalar que la carga útil únicamente va firmada y no cifrada, por lo que puede decodificarse y no debe incluir
+información confidencial. Bucko \emph{et
+al.}~\cite{Bucko2023} señalan que el JWT no guarda el historial de comportamiento del usuario y proponen sumarle un
+puntaje de confianza (intentos de contraseña, IP, navegador) para reforzar la autenticación.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[actor/.style={draw, minimum width=2.4cm, minimum height=0.7cm, font=\footnotesize},
+                      >=Stealth, font=\scriptsize]
+    \node[actor] (c) at (0,0) {Cliente};
+    \node[actor] (g) at (3.6,0) {Gateway};
+    \node[actor] (a) at (7.2,0) {auth-service};
+    \node[actor] (r) at (10.8,0) {resource-service};
+    \foreach \n in {c,g,a,r} \draw[dashed] (\n.south) -- ++(0,-4.2);
+    \draw[->] (0,-0.8) -- node[above]{POST /api/auth/login} (3.6,-0.8);
+    \draw[->] (3.6,-1.1) -- node[above]{reenvía} (7.2,-1.1);
+    \draw[<-] (0,-1.7) -- node[above]{200 \{token\} (firmado con JWT\_SECRET)} (7.2,-1.7);
+    \draw[->] (0,-2.5) -- node[above]{GET /api/v1/solicitudes + Bearer} (3.6,-2.5);
+    \draw[->] (3.6,-2.8) -- node[above]{reenvía} (10.8,-2.8);
+    \node[right, align=left] at (10.9,-3.2) {verifica firma\\y \texttt{exp}};
+    \draw[<-] (0,-3.9) -- node[above]{200 PaginaSolicitudes (o 401 Problema si el token no sirve)} (10.8,-3.9);
+  \end{tikzpicture}
+  \caption{Flujo completo del JWT en el sistema}
+  \label{fig:flujo-jwt}
+\end{figure}
+
+\begin{lstlisting}[language=Java, caption={auth-service emite el JWT (ServicioJwt.emitir)}, label={lst:jwt}]
+return Jwts.builder()
+        .subject(usuario.getId().toString())            // UUID: el contrato lo usa como id del estudiante
+        .claim("rol", usuario.getRol())
+        .claim("nombre", usuario.getNombre())
+        .claim("correo", usuario.getCorreo())
+        .issuedAt(Date.from(ahora))
+        .expiration(Date.from(ahora.plusSeconds(segundosDeVida)))  // 3600 s
+        .signWith(clave)
+        .compact();
+\end{lstlisting}
+
+\textbf{REST, gRPC y GraphQL.} REST usa HTTP y JSON, se prueba con cualquier navegador o Postman y aprovecha la
+caché de HTTP; es lo habitual en el borde del sistema. gRPC usa HTTP/2 y Protocol Buffers: mensajes binarios más
+compactos, contrato \texttt{.proto} con tipos estrictos y \emph{streaming}, por eso conviene entre servicios internos
+(en PE-U1 lo comparamos con sockets). GraphQL expone un solo endpoint donde el cliente pide exactamente los campos
+que necesita, lo que evita traer datos de más o hacer varias llamadas, a cambio de una caché HTTP más compleja y de
+consultas que pueden resultar costosas en el servidor.
