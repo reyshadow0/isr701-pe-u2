@@ -1,0 +1,57 @@
+\subsection{B1: una etapa frente a multi-stage}
+
+La tabla~\ref{tab:b1} y la figura~\ref{fig:b1.png} resumen las corridas de \texttt{data/b1\_imagenes.csv}.
+
+\tablagenerada{b1.tex}
+
+\figuragenerada{b1.png}{1.0}{B1: tamaño, tiempos de construcción y arranque de cada variante (media y desviación)}
+
+Se hicieron tres corridas por cada variante del Dockerfile
+obteniendo un total de seis registros.
+
+\paragraph{Tamaño de las imágenes.}
+La imagen de una etapa presentó un tamaño medio de 396,42
+MiB mientras que la multietapa obtuvo 124,99 MiB, lo cual
+representa una reducción de 271,43 MiB equivalente
+al 68,47~\%. Por lo tanto se cumple la hipótesis planteada
+para el tamaño, debido a que la imagen final multietapa
+no conserva las herramientas utilizadas durante la compilación.
+
+\paragraph{Construcción sin caché.}
+La construcción de una etapa tardó en promedio 131,07 s
+y la multietapa 88,17 s, la diferencia fue del 32,73~\% tomando
+como referencia la primera variante. No se cumple la hipótesis
+de una diferencia inferior al 20~\%.
+
+\paragraph{Construcción con caché.}
+Para medir la reconstrucción se agregó temporalmente
+un comentario al archivo \texttt{SolicitudesApplication.java},
+esto permitió modificar el código fuente sin alterar el
+funcionamiento del microservicio. Después de cada
+reconstrucción se restauró el contenido original del archivo.
+
+El tiempo medio de construcción con caché fue de 26,69 s
+para una etapa y 25,64 s para multietapa. Respecto a la
+construcción sin caché se obtuvo una reducción del 79,64~\% y
+70,91~\% respectivamente. La diferencia entre ambas variantes
+fue del 3,91~\%. Se cumplen las dos condiciones planteadas
+en la hipótesis para la construcción con caché.
+
+\paragraph{Arranque hasta healthy.}
+La variante de una etapa tardó en promedio 24,61 s en
+alcanzar el estado \texttt{healthy} y la multietapa 24,02 s.
+La diferencia fue de 0,59 s por lo que se cumple el criterio
+establecido en H1 para los tiempos medios de arranque.
+
+\paragraph{Variabilidad de las mediciones.}
+Los tiempos de construcción sin caché de la variante
+multietapa presentaron una desviación estándar de 30,38 s
+frente a los 7,95 s de la variante de una etapa.
+También se observó variabilidad en los tiempos de arranque
+de ambas imágenes. La disponibilidad de recursos del equipo
+y el estado de las cachés internas son posibles factores que
+pudieron influir en las mediciones.
+Debido a que se realizaron tres corridas por variante en un
+mismo equipo, los resultados corresponden a las condiciones
+del experimento y no permiten garantizar que la multietapa
+siempre se construya más rápido.

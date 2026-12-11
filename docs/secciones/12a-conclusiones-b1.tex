@@ -1,0 +1,21 @@
+El experimento B1 permitió comprobar que el Dockerfile
+multietapa reduce el tamaño de la imagen de Solicitudes
+en 271,43 MiB lo que equivale al 68,47~\%.
+
+Al modificar una línea del código fuente y utilizar la
+caché de Docker se ahorraron 104,38 s en la variante de
+una etapa y 62,52 s en la multietapa. La construcción
+fue 4,91 y 3,44 veces más rápida respectivamente.
+
+En cuanto al arranque hasta \texttt{healthy}, se obtuvo
+una diferencia media de 0,59 s entre las dos variantes.
+Por lo tanto H1 se cumplió parcialmente, ya que la única
+condición que no se cumplió fue la diferencia inferior
+al 20~\% en la construcción sin caché.
+
+A partir de estos resultados se recomienda utilizar
+Dockerfiles multietapa en los microservicios del PFC
+para reducir el tamaño de las imágenes finales y
+mantener la copia del archivo \texttt{pom.xml} antes
+del código fuente para aprovechar la caché de dependencias
+y reducir los tiempos de reconstrucción durante el desarrollo.

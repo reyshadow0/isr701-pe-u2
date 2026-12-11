@@ -16,6 +16,10 @@ es una sesión de trabajo; si trabajaron juntos, empieza «Qué hice» con «Pre
 | Fecha | Qué hice | Problemas y cómo los resolví |
 |---|---|---|
 | 07/12/2026 | Integré el código base del resource-service al repositorio de la práctica. Revisé el Dockerfile multietapa y comparé las rutas REST con el contrato OpenAPI de FORM-TL-03 (docs/api/openapi.yaml). | La imagen Docker se construyó correctamente. Queda pendiente probar la integración con los demás microservicios, la validación de JWT y los cambios de estado. |
+| 08/12/2026 | Registré las actividades del día anterior en la bitácora. Incorporé el Dockerfile de una etapa y el script de medición para realizar el experimento B1. También definí las hipótesis sobre el tamaño de las imágenes, los tiempos de construcción y el arranque. | Revisé el procedimiento de medición de ambas variantes. Me quedó pendiente ejecutar el experimento para comprobar las hipótesis planteadas. |
+| 09/12/2026 | Documenté los fundamentos de contenerización en 02d-contenedores.tex y la implementación del contrato REST del microservicio Solicitudes en 05a-resource-contrato.tex. | Tuve un problema al subir los cambios porque mis compañeros habían actualizado el repositorio. Hice un git pull y pude subir mis archivos. |
+| 10/12/2026 | Documenté las instrucciones del Dockerfile multietapa en 06-dockerfile.tex y el escalamiento del microservicio de Solicitudes en 11d-replicas.tex. | Revisé los Dockerfiles de los otros dos microservicios para comprobar que las instrucciones coincidieran con lo documentado. |
+| 11/12/2026 | Levanté los contenedores con Docker Compose y ejecuté tres corridas de B1 por cada variante. Generé los registros CSV, la tabla, el gráfico y tomé tres capturas de evidencia. Más tarde analicé los resultados y redacté las conclusiones de B1. Completé el registro de mi bitácora con las actividades realizadas durante la semana. | Tuve que configurar mi archivo .env para levantar los contenedores. Después noté que la tabla y el gráfico mostraban MB en lugar de MiB, corregí la unidad en el script y los volví a generar. |
 ## Quintero Rico Luis David
 
 | Fecha | Qué hice | Problemas y cómo los resolví |
