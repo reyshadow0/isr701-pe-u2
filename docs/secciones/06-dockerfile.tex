@@ -1,0 +1,44 @@
+Los tres servicios usan el mismo esquema de Dockerfile, se explica el de resource-service
+(código~\ref{lst:dockerfile}). Los de auth-service y notification-service solo cambian el puerto.
+
+\IfFileExists{../src/resource-service/Dockerfile}{%
+\lstinputlisting[language=docker, caption={\texttt{src/resource-service/Dockerfile}}, label={lst:dockerfile}]{../src/resource-service/Dockerfile}}{\pendiente{falta src/resource-service/Dockerfile}}
+
+\begin{description}
+  \item[4] Primera etapa, llamada \texttt{builder}.
+      Imagen oficial de Maven con el JDK 21 sobre Alpine con
+        versión fija (\texttt{3.9.16}) y no \texttt{latest}: si es que mañana saliera otra versión nuestra imagen no
+        cambia sola.
+  \item[5] Todo lo que sigue pasa dentro de \texttt{/build}.
+  \item[7] Se copia \textbf{solo} el \texttt{pom.xml}. Esta es la clave de la caché: mientras el
+        \texttt{pom.xml} no cambie Docker reutiliza esta capa y la siguiente.
+  \item[8] Maven descarga anticipadamente las dependencias (\texttt{dependency:go-offline}). Este proceso queda
+        guardado en su propia capa.
+  \item[10] Se copia el código fuente. Si cambia una línea de \texttt{src/},
+        Docker reconstruye las capas posteriores, pero no
+        vuelve a bajar las dependencias. Es lo que mide B1 «con caché».
+  \item[11] Compila y empaqueta \texttt{target/app.jar}. Se omite la ejecución de las pruebas (\texttt{-DskipTests}) porque
+        no hay pruebas unitarias en esta práctica.
+  \item[14] Segunda etapa: arranca de una imagen nueva que solo tiene el JRE 21 (sin compilador ni Maven).
+        Todo lo de la etapa 1 se descarta menos lo que se copie explícitamente.
+  \item[15] Directorio de trabajo \texttt{/app}.
+  \item[17] Crea el grupo y el usuario \texttt{app} sin privilegios.
+  \item[18] Copia desde la etapa \texttt{builder} solo el \texttt{.jar}, con dueño \texttt{app}.
+  \item[19] Desde aquí todo corre como \texttt{app} y no como root. Ante la explotación de una vulnerabilidad del servicio,
+        se reduce el riesgo asociado a los privilegios de administrador.
+  \item[20] Documenta que el servicio escucha en el 8002. No publica el puerto: eso lo decide el compose.
+  \item[23--24] Healthcheck: Docker ejecuta \texttt{wget} contra \texttt{/actuator/health} cada 10~s. Si falla
+        3 veces seguidas el contenedor pasa a \texttt{unhealthy}. Como Actuator revisa también la conexión a la
+        base y si la base de datos deja de estar disponible el servicio se marca \texttt{unhealthy} aunque el proceso siga vivo. Durante los
+        primeros 90~s (\texttt{start-period}) los fallos no cuentan y pregunta cada 1~s
+        (\texttt{start-interval}), para saber cuándo terminó de arrancar.
+  \item[26] Forma \emph{exec} (lista JSON): \texttt{java} es el proceso 1 del contenedor y recibe directamente
+        la señal de \texttt{docker stop} para apagarse ordenadamente.
+\end{description}
+
+\textbf{\texttt{.dockerignore}.} Deja fuera del contexto de construcción \texttt{target/}, la configuración del
+IDE, cualquier \texttt{.env} y los propios Dockerfiles. Así el contexto es más pequeño y ningún secreto local
+termina dentro de una imagen.
+
+\textbf{\texttt{Dockerfile.una-etapa}.} Es la variante de comparación de B1: las mismas instrucciones en el mismo
+orden, pero sin la segunda etapa; el contenedor ejecuta el \texttt{.jar} dentro de la imagen de Maven.

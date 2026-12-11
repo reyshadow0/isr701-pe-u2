@@ -1,0 +1,36 @@
+\subsection{¿Cómo escalar resource-service a 3 réplicas?}
+
+El escalamiento del servicio se realiza mediante el siguiente comando de Docker Compose:
+
+\begin{lstlisting}[language=bash, caption={Escalar resource-service a tres réplicas}]
+docker compose up -d --no-deps --scale resource-service=3 resource-service
+\end{lstlisting}
+
+Para realizar el escalamiento, la configuración de Docker Compose debe cumplir tres condiciones
+que deberán verificarse durante el despliegue:
+
+\begin{enumerate}
+  \item El servicio \textbf{no publica un puerto fijo} en el host.
+        Si tuviera \texttt{ports: "8002:8002"}, la
+        segunda réplica no podría iniciarse porque el puerto ya estaría ocupado.
+  \item \textbf{No tiene \texttt{container\_name}}: Compose asigna a cada réplica un nombre diferente
+        terminado en \texttt{-1}, \texttt{-2} y \texttt{-3}.
+  \item \textbf{No mantiene el estado de sesión en memoria local}: la información de autenticación se transmite mediante el JWT y los datos están en
+        \texttt{db-solicitudes}, de tal manera que cualquier réplica puede atender cualquier petición.
+\end{enumerate}
+
+En Nginx el cambio está en el \texttt{upstream}.
+El DNS interno de Docker devuelve las tres IP para el nombre
+\texttt{resource-service}. Nginx normalmente resuelve los nombres una sola vez al iniciarse y por eso la
+configuración usa \texttt{resolver 127.0.0.11 valid=5s} y \texttt{server resource-service:8002 resolve}, que le
+permiten actualizar periódicamente la resolución DNS y repartir las peticiones entre las tres réplicas (\emph{round robin}) sin
+reiniciar el gateway. Durante B3 se verificará el log del gateway: cada registro permite identificar la réplica que atendió la solicitud
+(\texttt{replica=172.x.x.x:8002}).
+
+La comparación del rendimiento con una y tres réplicas en una misma máquina se presenta en la tabla~\ref{tab:b3} y en la discusión
+del gateway (sección~\ref{sec:discusion}).
+
+Limitaciones del escalamiento: la base de datos sigue siendo una sola
+(si es el cuello de botella, el aumento de réplicas podría no mejorar el rendimiento)
+y todas las réplicas se ejecutan en la misma máquina así que si esa máquina deja de funcionar, las tres réplicas quedan fuera de servicio. Para
+repartirlas en varias máquinas haría falta un orquestador como Kubernetes (sección~\ref{sec:contenedores}).
