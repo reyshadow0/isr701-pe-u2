@@ -1,0 +1,868 @@
+{
+  "info": {
+    "_postman_id": "21ee4266-53ac-4281-aab3-ecad6f4df7db",
+    "name": "FORM-TL-03 - API de Solicitudes y documentos (actualizada para PE-U2)",
+    "description": "Colección de FORM-TL-03 actualizada para el sistema contenerizado de PE-U2. Cambios: apunta al API Gateway (http://localhost:8080), guarda el token automáticamente, agrega tests de código de estado y de estructura en cada petición, una prueba sin token y los 3 flujos de la guía (registro y login, operaciones de /solicitudes del contrato, notificación). Quedan fuera las operaciones de documentos, similitud y reportes, que esta práctica no implementa.\nCorrer la colección entera en orden (Run collection): cada petición deja en las variables lo que necesita la siguiente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Se corre después de CADA petición y revisa la estructura según quién responde:",
+          "// - errores de resource-service y del gateway: Problema (RFC 9457), el formato de error del contrato;",
+          "// - respuestas correctas de resource-service: el esquema del contrato, sin sobre;",
+          "// - auth-service y notification-service: el formato de la guía {status, data, message, timestamp}.",
+          "const tipo = pm.response.headers.get(\"Content-Type\") || \"\";",
+          "const r = pm.response.json();",
+          "const ruta = \"/\" + pm.request.url.path.join(\"/\");",
+          "if (tipo.includes(\"problem+json\")) {",
+          "    pm.test(\"Error con formato Problema (RFC 9457)\", function () {",
+          "        pm.expect(r).to.include.keys(\"type\", \"title\", \"status\", \"detail\");",
+          "        pm.expect(r.status).to.eql(pm.response.code);",
+          "    });",
+          "} else if (ruta.startsWith(\"/api/v1/\")) {",
+          "    pm.test(\"Respuesta con el esquema del contrato (sin sobre)\", function () {",
+          "        pm.expect(r).to.be.an(\"object\");",
+          "        pm.expect(r).to.not.have.property(\"data\");",
+          "    });",
+          "} else {",
+          "    pm.test(\"Formato {status, data, message, timestamp}\", function () {",
+          "        pm.expect(r).to.have.all.keys(\"status\", \"data\", \"message\", \"timestamp\");",
+          "        pm.expect(r.status).to.eql(pm.response.code);",
+          "        pm.expect(new Date(r.timestamp).toString()).to.not.eql(\"Invalid Date\");",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "correo",
+      "value": ""
+    },
+    {
+      "key": "contrasena",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "correoCoordinador",
+      "value": ""
+    },
+    {
+      "key": "tokenCoordinador",
+      "value": ""
+    },
+    {
+      "key": "solicitudId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Flujo 1: registro, login y verificación del JWT",
+      "item": [
+        {
+          "name": "1.1 Registrar estudiante",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"nombre\": \"Andrea Paola Vera Macías\",\n  \"contrasena\": \"{{contrasena}}\",\n  \"rol\": \"ESTUDIANTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Devuelve el usuario con su id (UUID) y rol ESTUDIANTE\", function () {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.correo).to.eql(pm.collectionVariables.get(\"correo\"));",
+                  "    pm.expect(d.id).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(d.rol).to.eql(\"ESTUDIANTE\");",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Correo nuevo en cada corrida, para que el registro no choque con uno anterior.",
+                  "pm.collectionVariables.set(\"correo\", \"estudiante.\" + Date.now() + \"@uteq.edu.ec\");",
+                  "pm.collectionVariables.set(\"contrasena\", \"Clave-\" + Math.random().toString(36).slice(2, 10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.2 Iniciar sesión (obtener JWT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Devuelve un JWT de 1 hora\", function () {",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.token.split(\".\")).to.have.lengthOf(3);",
+                  "    pm.expect(d.tipo).to.eql(\"Bearer\");",
+                  "    pm.expect(d.expiraEnSegundos).to.eql(3600);",
+                  "    pm.collectionVariables.set(\"token\", d.token);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.3 Verificar el JWT",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "validate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"El token es del usuario que inició sesión\", function () {",
+                  "    pm.expect(pm.response.json().data.correo).to.eql(pm.collectionVariables.get(\"correo\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.4 Registrar coordinador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoCoordinador}}\",\n  \"nombre\": \"Ing. María José Cedeño Loor\",\n  \"contrasena\": \"{{contrasena}}\",\n  \"rol\": \"COORDINADOR\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"correoCoordinador\", \"coordinacion.\" + Date.now() + \"@uteq.edu.ec\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.5 Iniciar sesión como coordinador",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoCoordinador}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenCoordinador\", pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Flujo 2: sin token (401), con token (200) y operaciones del contrato",
+      "item": [
+        {
+          "name": "2.1 Listar SIN token (rechazada)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"Problema no-autenticado y cabecera WWW-Authenticate\", function () {",
+                  "    pm.expect(pm.response.json().type).to.include(\"no-autenticado\");",
+                  "    pm.response.to.have.header(\"WWW-Authenticate\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.2 Listar con token (listarSolicitudes)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes?periodo=SPA-2026-2027&pagina=0&tamano=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes"
+              ],
+              "query": [
+                {
+                  "key": "periodo",
+                  "value": "SPA-2026-2027"
+                },
+                {
+                  "key": "pagina",
+                  "value": "0"
+                },
+                {
+                  "key": "tamano",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Cumple el esquema PaginaSolicitudes\", function () {",
+                  "    const p = pm.response.json();",
+                  "    pm.expect(p.contenido).to.be.an(\"array\");",
+                  "    pm.expect(p.pagina).to.include.keys(\"numero\", \"tamano\", \"totalElementos\", \"totalPaginas\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.3 Crear solicitud (crearSolicitud)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodo\": \"SPA-2026-2027\",\n  \"tituloTrabajo\": \"Sistema web para el control de inventario del laboratorio de suelos de la UTEQ\",\n  \"carrera\": \"Software\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Cumple el esquema Solicitud del contrato\", function () {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s).to.include.keys(\"id\", \"periodo\", \"tituloTrabajo\", \"estudiante\", \"estado\",",
+                  "        \"documentosEntregados\", \"creadaEn\", \"actualizadaEn\");",
+                  "    pm.expect(s.id).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(s.estudiante).to.include.keys(\"id\", \"nombre\", \"correo\");",
+                  "});",
+                  "pm.test(\"Nace REGISTRADA, a nombre del estudiante del token, con Location\", function () {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s.estado).to.eql(\"REGISTRADA\");",
+                  "    pm.expect(s.estudiante.correo).to.eql(pm.collectionVariables.get(\"correo\"));",
+                  "    pm.response.to.have.header(\"Location\");",
+                  "    pm.collectionVariables.set(\"solicitudId\", s.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.4 Consultar solicitud (obtenerSolicitud)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes/{{solicitudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes",
+                "{{solicitudId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Cumple el esquema Solicitud del contrato\", function () {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s).to.include.keys(\"id\", \"periodo\", \"tituloTrabajo\", \"estudiante\", \"estado\",",
+                  "        \"documentosEntregados\", \"creadaEn\", \"actualizadaEn\");",
+                  "    pm.expect(s.id).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(s.estudiante).to.include.keys(\"id\", \"nombre\", \"correo\");",
+                  "});",
+                  "pm.test(\"Es la solicitud creada\", function () {",
+                  "    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"solicitudId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.5 Cambiar estado como estudiante (403)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes/{{solicitudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes",
+                "{{solicitudId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"INFORME_ENTREGADO\",\n  \"motivo\": \"Intento sin permiso.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.6 Cambiar estado como coordinador (cambiarEstadoSolicitud)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes/{{solicitudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes",
+                "{{solicitudId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"INFORME_ENTREGADO\",\n  \"motivo\": \"Se recibió el informe en PDF.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCoordinador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Cumple el esquema Solicitud del contrato\", function () {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s).to.include.keys(\"id\", \"periodo\", \"tituloTrabajo\", \"estudiante\", \"estado\",",
+                  "        \"documentosEntregados\", \"creadaEn\", \"actualizadaEn\");",
+                  "    pm.expect(s.id).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(s.estudiante).to.include.keys(\"id\", \"nombre\", \"correo\");",
+                  "});",
+                  "pm.test(\"Queda en INFORME_ENTREGADO\", function () {",
+                  "    pm.expect(pm.response.json().estado).to.eql(\"INFORME_ENTREGADO\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.7 Pasar a LISTA_PARA_PREDEFENSA sin reporte de similitud (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes/{{solicitudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes",
+                "{{solicitudId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"LISTA_PARA_PREDEFENSA\",\n  \"motivo\": \"Prueba de la regla de HU-03.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCoordinador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.8 Consultar una solicitud que no existe (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Flujo 3: crear recurso y verificar la notificación",
+      "item": [
+        {
+          "name": "3.1 Crear solicitud",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/solicitudes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "solicitudes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"periodo\": \"SPA-2026-2027\",\n  \"tituloTrabajo\": \"Plataforma de trazabilidad del cacao en la provincia de Los Ríos\",\n  \"carrera\": \"Software\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.collectionVariables.set(\"solicitudId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.2 Ver notificaciones de esa solicitud",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?recursoId={{solicitudId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "recursoId",
+                  "value": "{{solicitudId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"notification-service registró SOLICITUD_CREADA\", function () {",
+                  "    const lista = pm.response.json().data;",
+                  "    pm.expect(lista).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(lista.map(n => n.tipo)).to.include(\"SOLICITUD_CREADA\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3.3 Notificaciones SIN token (rechazada)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
