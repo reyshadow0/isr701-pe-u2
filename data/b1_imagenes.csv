@@ -1,0 +1,7 @@
+corrida,variante,tamano_bytes,s_build_sin_cache,s_build_con_cache,s_arranque_healthy,equipo,usuario,fecha_hora
+1,una-etapa,415678198,128.942,32.364,30.929,SLOOR,stefy,2026-12-11T00:11:20.073-05:00
+1,multi-etapa,131062495,116.922,31.191,28.134,SLOOR,stefy,2026-12-11T00:14:17.465-05:00
+2,una-etapa,415677981,124.392,30.822,28.257,SLOOR,stefy,2026-12-11T00:17:22.230-05:00
+2,multi-etapa,131062544,91.188,30.26,29.324,SLOOR,stefy,2026-12-11T00:19:54.258-05:00
+3,una-etapa,415678200,139.867,16.875,14.655,SLOOR,stefy,2026-12-11T00:22:46.383-05:00
+3,multi-etapa,131062483,56.388,15.48,14.608,SLOOR,stefy,2026-12-11T00:24:13.642-05:00

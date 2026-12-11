@@ -118,7 +118,7 @@ def b1(equipo: str | None) -> None:
     tabla = elegir_equipo(pd.read_csv(ruta), equipo, "B1")
     tabla["tamano_mb"] = tabla["tamano_bytes"] / 1024**2
     orden = ["una-etapa", "multi-etapa"]
-    medidas = [("tamano_mb", "Tamaño (MB)"), ("s_build_sin_cache", "Sin caché (s)"),
+    medidas = [("tamano_mb", "Tamaño (MiB)"), ("s_build_sin_cache", "Sin caché (s)"),
                ("s_build_con_cache", "Con caché (s)"), ("s_arranque_healthy", "Arranque a healthy (s)")]
     filas = []
     for variante in orden:
