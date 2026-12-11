@@ -1,0 +1,10 @@
+configuracion,replicas,gateway,corrida,solicitudes,concurrencia,archivo,equipo,usuario,fecha_hora
+1-replica-gateway,1,True,1,500,20,b3/1-replica-gateway_DESKTOP-I6FPV0I_20261210-205446_r1.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:54:47.960-05:00
+1-replica-gateway,1,True,2,500,20,b3/1-replica-gateway_DESKTOP-I6FPV0I_20261210-205447_r2.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:54:49.340-05:00
+1-replica-gateway,1,True,3,500,20,b3/1-replica-gateway_DESKTOP-I6FPV0I_20261210-205449_r3.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:54:50.512-05:00
+1-replica-directo,1,False,1,500,20,b3/1-replica-directo_DESKTOP-I6FPV0I_20261210-205502_r1.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:55:03.761-05:00
+1-replica-directo,1,False,2,500,20,b3/1-replica-directo_DESKTOP-I6FPV0I_20261210-205503_r2.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:55:04.850-05:00
+1-replica-directo,1,False,3,500,20,b3/1-replica-directo_DESKTOP-I6FPV0I_20261210-205504_r3.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:55:05.805-05:00
+3-replicas-gateway,3,True,1,500,20,b3/3-replicas-gateway_DESKTOP-I6FPV0I_20261210-205539_r1.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:55:40.873-05:00
+3-replicas-gateway,3,True,2,500,20,b3/3-replicas-gateway_DESKTOP-I6FPV0I_20261210-205540_r2.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:55:42.196-05:00
+3-replicas-gateway,3,True,3,500,20,b3/3-replicas-gateway_DESKTOP-I6FPV0I_20261210-205542_r3.csv,DESKTOP-I6FPV0I,Deyver,2026-12-10T20:55:43.573-05:00

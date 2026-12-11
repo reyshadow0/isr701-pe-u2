@@ -1,0 +1,39 @@
+% Autor: Dayver Rivas
+\subsection{B3: 1 y 3 réplicas detrás del balanceador}
+
+Cada configuración se midió con 500 solicitudes y 20 clientes concurrentes, tres veces, después de una corrida de
+calentamiento. La tabla~\ref{tab:b3} sale de los CSV crudos de hey (\texttt{data/b3/}); la latencia media y el p95
+son de las respuestas correctas y el rendimiento es el número de respuestas dividido para la duración de la
+corrida.
+
+\tablagenerada{b3.tex}
+
+\figuragenerada{b3-latencia.png}{0.8}{B3: latencia de todas las solicitudes por configuración (sin valores atípicos)}
+
+\figuragenerada{b3-rendimiento.png}{0.8}{B3: rendimiento medio por configuración (las barras de error son la desviación entre corridas)}
+
+Las nueve corridas se hicieron en el equipo de Dayver (AMD Ryzen 7 7435HS, 8 núcleos y 16 hilos, 15,8~GB de RAM,
+Docker Desktop con 16 CPU y 7,7~GB asignados). Las 4\,500 solicitudes medidas respondieron 200.
+
+\textbf{De 1 a 3 réplicas.} Con tres réplicas el sistema rindió menos. El rendimiento bajó de 946,39 a
+783,75~solicitudes por segundo (0,83 veces, un 17~\% menos). La latencia media subió de 20,27 a 22,78~ms (2,51~ms
+más) y el p95 de 36,24 a 51,03~ms (14,79~ms más). El reparto sí funcionó: en el registro del gateway cada réplica
+atendió unas 667 peticiones (\texttt{replica=172.19.0.5}, \texttt{.7} y \texttt{.8}). El problema es que las tres
+réplicas, el gateway, hey y la base comparten la misma CPU, así que repartir no suma capacidad y sí agrega trabajo:
+tres JVM en vez de una y más conexiones a la misma base. Además, las dos réplicas nuevas arrancaron poco antes de
+medir y cada una recibió solo un tercio del calentamiento.
+
+\textbf{Con y sin gateway.} Ir directo a resource-service fue bastante más rápido que pasar por Nginx: 11,36~ms de
+latencia media frente a 20,27~ms, 23,60~ms de p95 frente a 36,24~ms y 1\,693,15 frente a 946,39~solicitudes por
+segundo. El gateway sumó 8,91~ms a la media y le quitó un 44~\% al rendimiento.
+
+\textbf{Errores.} 0~\% en las tres configuraciones, porque el puerto 8081 no tiene límite de peticiones.
+
+\textbf{Variación entre corridas.} En las tres configuraciones la primera corrida fue la más lenta y la tercera la
+más rápida (con una réplica y gateway, 25,24, 19,77 y 15,81~ms de media). Por eso las desviaciones son grandes: la
+JVM siguió calentando después de la corrida que se descarta.
+
+\textbf{Frente a la hipótesis H3.} Se cumplió solo la parte de los errores (0~\%). El rendimiento no subió menos de
+1,5 veces: bajó a 0,83 veces. La latencia no bajó: subió. Y el gateway no sumó menos de 2~ms, sumó 8,91~ms. Acerté
+en que una sola máquina iba a limitar la ganancia, pero me quedé corto: en este equipo tres réplicas empeoran el
+resultado.

@@ -1,0 +1,32 @@
+% Autor: Dayver Rivas
+\subsection{Amenazas a la validez}
+
+\begin{itemize}
+  \item \textbf{Una sola máquina.} El generador de carga, el gateway, las réplicas y la base comparten CPU y
+        memoria. En B3, tres réplicas no tienen tres veces más CPU: el resultado no dice cómo escalaría en varias
+        máquinas (Blinowski \emph{et al.}~\cite{Blinowski2022} vieron lo mismo: en una sola máquina el monolito
+        rindió mejor).
+  \item \textbf{Docker Desktop en Windows.} Los contenedores corren dentro de una VM de WSL2, con la memoria y los
+        núcleos que Docker Desktop le asigne. Otra máquina u otro sistema operativo daría otros números.
+  \item \textbf{Internet en B1.} La construcción sin caché descarga las dependencias de Maven desde internet: una
+        red lenta en ese momento alarga el tiempo sin que tenga que ver con el Dockerfile.
+  \item \textbf{Calentamiento de la JVM.} Java compila el código «en caliente» (JIT): las primeras peticiones
+        son más lentas. Por eso B3 descarta una corrida de calentamiento, pero no bastó: en las tres
+        configuraciones la primera corrida medida fue la más lenta y la tercera la más rápida. En B1 el arranque sí
+        incluye ese costo.
+  \item \textbf{Pocas repeticiones.} Tres corridas en B1 y B3 y cinco en B2 permiten ver la variación, pero no
+        bastan para una prueba estadística fuerte.
+  \item \textbf{Resolución de los tiempos.} El arranque se mide con un healthcheck que pregunta cada 1~s y el
+        script consulta el estado cada 200~ms: los tiempos de B1 y B2 tienen un error de alrededor de 1~s.
+  \item \textbf{Una sola consulta.} B3 siempre pide la misma solicitud por id; con consultas más pesadas o con
+        escrituras el resultado podría ser otro.
+  \item \textbf{Programas abiertos.} Aunque se cierren los programas pesados, Windows puede correr
+        actualizaciones o el antivirus durante la medición.
+  \item \textbf{Cachés.} La caché de archivos del sistema operativo y la de PostgreSQL hacen que la misma consulta
+        repetida sea más rápida que la primera; en B3 siempre se pide la misma solicitud, así que casi todo sale de
+        memoria. En B1, la caché de capas de Docker queda de una corrida a otra: por eso la construcción «sin caché»
+        se hace con \texttt{--no-cache}.
+  \item \textbf{Cada experimento en una máquina distinta.} B1, B2 y B3 los midió cada integrante en su propio
+        equipo (tabla~\ref{tab:entorno}): se pueden comparar las variantes dentro de un experimento, pero no los
+        números de un experimento con los de otro.
+\end{itemize}

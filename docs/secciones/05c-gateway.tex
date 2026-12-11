@@ -1,0 +1,63 @@
+% Autor: Dayver Rivas
+\subsection{API Gateway con Nginx}
+\label{sec:gateway}
+
+El gateway es Nginx 1.30 con dos archivos montados desde \texttt{src/gateway/}: \texttt{nginx.conf} (registro,
+límite de peticiones y \emph{upstreams}) y \texttt{rutas.conf} (las rutas). La tabla~\ref{tab:rutas} muestra las
+rutas.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Rutas del gateway (puerto 8080)}
+  \label{tab:rutas}
+  \begin{adjustbox}{max width=\textwidth}
+  \begin{tabular}{lll}
+    \toprule
+    Ruta & Destino & Origen de la ruta \\
+    \midrule
+    \texttt{/api/auth/*}           & auth-service:8001         & Guía \\
+    \texttt{/api/v1/solicitudes*}  & resource-service:8002     & Contrato de FORM-TL-03 \\
+    \texttt{/api/resources/*}      & resource-service:8002 (reescrita a \texttt{/api/v1/solicitudes}) & Guía \\
+    \texttt{/api/notifications*}   & notification-service:8003 & Guía \\
+    \texttt{/salud}                & el propio Nginx           & Healthcheck del compose \\
+    cualquier otra                 & 404 en el formato común   & -- \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\textbf{Límite de peticiones.} La guía pide 100 por minuto por IP:
+
+\begin{lstlisting}[caption={Rate limit en nginx.conf}]
+limit_req_zone $binary_remote_addr zone=por_ip:10m rate=100r/m;
+limit_req_status 429;
+...
+limit_req zone=por_ip burst=20 nodelay;
+\end{lstlisting}
+
+Nginx lo aplica como «una petición cada 0,6~s» con un margen (\texttt{burst}) de 20 para ráfagas cortas. Pasado ese
+margen responde 429 con un error en formato Problema (ver más abajo). Un detalle que importa: todas las
+peticiones que salen del propio computador llegan al contenedor con la misma IP (la de la red de Docker), así que
+para Nginx todos los clientes locales son uno solo.
+
+\textbf{Logging.} Cada petición deja una línea con fecha y hora, método, ruta, IP, código, tiempo y a qué réplica
+fue (se ve con \texttt{docker compose logs gateway}):
+
+\begin{lstlisting}[caption={Formato del registro}]
+log_format pe_u2 '$time_iso8601 $request_method "$request_uri" $remote_addr $status '
+                 'tiempo=$request_time replica=$upstream_addr';
+\end{lstlisting}
+
+\textbf{Réplicas.} Cada servicio es un \texttt{upstream} con \texttt{resolve}: Nginx vuelve a preguntar al DNS de
+Docker (\texttt{127.0.0.11}) cada 5~s y, si encuentra tres IP para \texttt{resource-service}, reparte entre las tres.
+
+\textbf{Puerto 8081.} Tiene las mismas rutas pero sin límite. No se publica en el host: solo lo usa el contenedor
+de hey en B3, porque con 100 por minuto las 500 peticiones del experimento saldrían casi todas 429.
+
+\textbf{Errores del propio gateway.} Si un servicio no contesta (contenedor caído), Nginx responde 503; si llegan
+demasiadas peticiones, 429; si la ruta no existe, 404. Esos tres errores van como Problema (RFC 9457, el formato de
+error del contrato: \texttt{type}, \texttt{title}, \texttt{status}, \texttt{detail}, \texttt{instance}) y llevan
+además \texttt{message}, \texttt{data} y \texttt{timestamp}, los campos del formato de la guía; así sirven para
+cualquier ruta. Si el servicio sí contesta con un error (por ejemplo, 500 porque su base está caída), el gateway pasa
+esa respuesta tal cual.

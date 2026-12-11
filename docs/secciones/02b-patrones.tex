@@ -1,0 +1,67 @@
+% Autor: Dayver Rivas
+\subsection{Patrones de arquitectura distribuida: EDA, CQRS, Saga y API Gateway}
+\label{sec:patrones}
+
+Karabey Aksakalli \emph{et al.}~\cite{KarabeyAksakalli2021} revisaron de forma sistemática la literatura sobre
+microservicios y concluyen que, además de identificar bien los módulos, las decisiones de despliegue y de
+comunicación son igual de importantes para que la arquitectura funcione. Los cuatro patrones de esta sección son
+decisiones de comunicación.
+
+\textbf{Arquitectura orientada a eventos (EDA).} En lugar de que un servicio llame a otro y espere, el productor
+publica un evento («se creó la solicitud 15») en un intermediario y los consumidores interesados lo reciben cuando
+pueden. \emph{Cuándo usarla}: cuando varios servicios reaccionan al mismo hecho y no hace falta respuesta inmediata.
+\emph{Ventajas}: bajo acoplamiento, el productor no sabe quién consume y, si el consumidor está caído, el mensaje
+espera en la cola. \emph{Desventajas}: consistencia eventual y más piezas que vigilar. Los dos intermediarios más
+usados funcionan distinto: \textbf{RabbitMQ} es un \emph{broker} de colas (AMQP) que entrega cada mensaje y lo
+borra cuando el consumidor confirma; \textbf{Kafka} es un registro distribuido de eventos que los guarda por un
+tiempo, en orden dentro de cada partición, y cada consumidor lleva la cuenta de por dónde va, así que se pueden
+volver a leer. \emph{Ejemplo en el PFC}: resource-service publicaría \texttt{SolicitudCreada} y notification-service
+la consumiría; hoy esa llamada es HTTP directa.
+
+\textbf{CQRS.} Separa el modelo de escritura (comandos que cambian datos) del de lectura (consultas), cada uno con
+su propio almacenamiento si hace falta, y los sincroniza con eventos. \emph{Cuándo}: cuando se lee mucho más de lo
+que se escribe o las lecturas necesitan otra forma de los datos. \emph{Ventajas}: cada lado se optimiza y escala
+por separado. \emph{Desventajas}: dos modelos que mantener y lecturas que pueden ir un poco atrasadas.
+\emph{Ejemplo}: el listado del coordinador (HU-05) podría salir de una vista de lectura con estudiante, tutor y
+documentos ya juntos.
+
+\textbf{Saga.} Como cada servicio tiene su base, no hay una transacción que cubra a todos. Una saga es una secuencia
+de transacciones locales: cada servicio hace la suya y avisa al siguiente; si un paso falla, se ejecutan
+\emph{transacciones compensatorias} que deshacen los pasos anteriores. Puede ser \emph{coreografiada} (cada servicio
+reacciona a eventos) u \emph{orquestada} (un coordinador dice qué sigue). Daraghmi, Zhang y Yuan~\cite{Daraghmi2022}
+señalan su punto débil: la saga no tiene aislamiento, así que otro proceso puede leer datos de una transacción a
+medio terminar, y proponen resolverlo con una caché de cuotas y un servicio de confirmación que solo escribe en la
+base cuando todos los pasos terminaron bien. \emph{Ejemplo}: asignar el tribunal (HU-06) y la fecha de
+pre-sustentación en dos servicios distintos; si no hay sala, se deshace la asignación.
+
+\textbf{API Gateway.} Es la única puerta de entrada: recibe todas las peticiones del cliente y las enruta al
+servicio que corresponde, y en el camino puede autenticar, limitar peticiones y registrar. En la encuesta de Waseem
+\emph{et al.}~\cite{Waseem2021} el API Gateway y el \emph{Backend for Frontend} fueron los patrones de
+microservicios más usados por los profesionales. \emph{Ventajas}: el cliente conoce una sola dirección y las
+políticas comunes se ponen en un solo lugar. \emph{Desventajas}: un salto más en cada petición y, con una sola
+instancia, un punto único de falla. \emph{Ejemplo}: nuestro Nginx (sección~\ref{sec:gateway}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[caja/.style={draw, rounded corners, minimum width=2.4cm, minimum height=0.7cm,
+                      font=\footnotesize, align=center}, >=Stealth, font=\scriptsize]
+    \node[caja] (p) {resource-service\\(productor)};
+    \node[caja, right=2.6cm of p, fill=gray!10] (q) {cola / tópico\\\texttt{solicitudes}};
+    \node[caja, right=2.2cm of q, yshift=0.6cm] (c1) {notification-service};
+    \node[caja, right=2.2cm of q, yshift=-0.6cm] (c2) {otro consumidor};
+    \draw[->] (p) -- node[above, align=center]{publica evento\\(AMQP)} (q);
+    \draw[->] (q) -- node[above, sloped]{entrega} (c1);
+    \draw[->] (q) -- node[below, sloped]{entrega} (c2);
+  \end{tikzpicture}
+  \caption{EDA: el productor no conoce a los consumidores}
+  \label{fig:eda}
+\end{figure}
+
+\begin{lstlisting}[caption={Rutas del API Gateway (fragmento de src/gateway/rutas.conf)}, label={lst:rutas}]
+location ~ ^/api/auth(/|$) {
+    proxy_pass http://auth_service;
+}
+location ~ ^/api/v1/solicitudes(/|$) {
+    proxy_pass http://resource_service;
+}
+\end{lstlisting}

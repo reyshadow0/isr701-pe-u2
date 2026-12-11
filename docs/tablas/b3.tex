@@ -1,0 +1,18 @@
+% Generado por analysis/analizar.py: no editar a mano.
+\begin{table}[H]
+\centering
+\small
+\caption{B3: 1 y 3 réplicas detrás del balanceador (media $\pm$ desviación estándar entre corridas)}
+\label{tab:b3}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Configuración & n & Solicitudes & Clientes & Latencia media (ms) & p95 (ms) & Rendimiento (sol/s) & Errores (\%) \\
+\midrule
+1-replica-gateway & 3 & 500 & 20 & 20,27 $\pm$ 4,74 & 36,24 $\pm$ 8,54 & 946,39 $\pm$ 234,06 & 0,00 $\pm$ 0,00 \\
+3-replicas-gateway & 3 & 500 & 20 & 22,78 $\pm$ 3,12 & 51,03 $\pm$ 7,75 & 783,75 $\pm$ 110,44 & 0,00 $\pm$ 0,00 \\
+1-replica-directo & 3 & 500 & 20 & 11,36 $\pm$ 2,79 & 23,60 $\pm$ 6,54 & 1693,15 $\pm$ 428,93 & 0,00 $\pm$ 0,00 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

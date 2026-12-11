@@ -1,0 +1,11 @@
+% Autor: Dayver Rivas
+\textbf{B3 (réplicas y gateway).} En una sola máquina, pasar de 1 a 3 réplicas de resource-service empeoró el
+sistema: el rendimiento bajó de 946,39 a 783,75~solicitudes por segundo (0,83 veces), la latencia media subió de
+20,27 a 22,78~ms y el p95 de 36,24 a 51,03~ms. El gateway repartió bien las peticiones (unas 667 por réplica), pero
+las tres réplicas comparten CPU y base de datos, así que no hubo capacidad nueva que repartir. Ir directo al servicio
+dio 11,36~ms de media frente a 20,27~ms por el gateway: Nginx sumó 8,91~ms por petición. De la hipótesis H3 solo se
+cumplió el 0~\% de errores; el rendimiento y la latencia fueron en la dirección contraria y el costo del gateway fue
+más de cuatro veces lo esperado. Para que escalar sirva de verdad, las réplicas tendrían que correr en máquinas
+distintas (con un orquestador como Kubernetes) y la base no debería ser la misma para todas, o al menos tener
+réplicas de lectura. En el gateway, lo primero que probaríamos es \texttt{keepalive} hacia los servicios y volver a
+medir B3 para ver cuántos de esos 8,91~ms se recuperan.

@@ -1,0 +1,32 @@
+% Autor: Dayver Rivas
+\subsection{¿El API Gateway es un cuello de botella?}
+
+B3 incluye una configuración sin gateway (\texttt{1-replica-directo}: hey llama a resource-service por la red
+interna) para compararla con la misma carga pasando por Nginx (\texttt{1-replica-gateway}).
+Con la misma réplica y la misma carga, pasar por el gateway costó 8,91~ms de latencia media (20,27 frente a
+11,36~ms), 12,64~ms de p95 (36,24 frente a 23,60~ms) y un 44~\% del rendimiento (946,39 frente a
+1\,693,15~solicitudes por segundo; tabla~\ref{tab:b3}). Es mucho más que los 2~ms que esperábamos. Una explicación
+probable es que hey mantiene abiertas sus conexiones, pero Nginx, tal como está configurado, abre una conexión TCP
+nueva hacia resource-service en cada petición, porque no tiene \texttt{keepalive} en el \texttt{upstream}. Además,
+Nginx corre en la misma CPU que todo lo demás, así que cada petición que reenvía le quita tiempo al servicio.
+
+Las tres réplicas tampoco ayudaron en una sola máquina: el rendimiento bajó de 946,39 a 783,75~solicitudes por
+segundo y el p95 subió de 36,24 a 51,03~ms. Las réplicas comparten la misma CPU y la misma base de datos, así que
+repartir las peticiones entre ellas no agrega capacidad; solo suma tres JVM que compiten por los mismos núcleos. En
+este equipo el límite fue la máquina y no la cantidad de réplicas, y el gateway fue la pieza que más latencia agregó.
+
+Entonces sí, en nuestras mediciones el gateway es un cuello de botella, y puede serlo más por tres razones: toda petición
+pasa por él (si se satura, se satura todo), hoy hay una sola instancia (si cae, no entra nadie: punto único de falla)
+y cualquier trabajo extra que se le agregue, como validar el JWT o transformar respuestas, se paga en cada petición.
+Cómo lo minimizaríamos:
+
+\begin{itemize}
+  \item Mantenerlo liviano: que solo enrute y limite, y que la lógica quede en los servicios (hoy el JWT se valida
+        en cada servicio, no en Nginx).
+  \item Conexiones persistentes hacia los servicios (\texttt{keepalive} en el \texttt{upstream}) para no abrir
+        una conexión TCP nueva en cada petición.
+  \item Dos o más instancias del gateway detrás de un balanceador de capa 4 o de una IP virtual, para quitar el
+        punto único de falla.
+  \item Caché de las respuestas de solo lectura que cambian poco.
+  \item Medirlo siempre: el registro ya guarda \texttt{\$request\_time} de cada petición.
+\end{itemize}
