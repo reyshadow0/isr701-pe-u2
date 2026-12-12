@@ -1,0 +1,35 @@
+% Autor: Luis Quintero
+\subsection{Transparencias de distribución}
+
+De las transparencias que vimos en la Unidad 1, el sistema desplegado logra estas:
+
+\begin{itemize}
+  \item \textbf{Acceso}: el cliente usa siempre HTTP y JSON con el mismo formato, sin importar qué servicio
+        responda ni en qué lenguaje esté hecho.
+  \item \textbf{Ubicación}: el cliente solo conoce \texttt{localhost:8080}. No sabe en qué contenedor ni en qué
+        IP está cada servicio; dentro de la red, los servicios se encuentran por nombre gracias al DNS de Docker.
+  \item \textbf{Migración y reubicación}: si un contenedor se recrea con otra IP, el gateway vuelve a resolver el
+        nombre cada 5~s y el cliente no se entera.
+  \item \textbf{Replicación}: con tres réplicas de resource-service (B3), el cliente sigue llamando a la misma
+        URL; Nginx reparte las peticiones.
+  \item \textbf{Fallos (parcial)}: si el proceso se cae, Docker lo reinicia solo (B2), pero mientras tanto el
+        cliente sí ve el 503. Con una sola réplica la falla no queda oculta.
+\end{itemize}
+
+No se logran del todo la transparencia de \textbf{concurrencia} (dos coordinadores que modifican la misma
+solicitud a la vez: gana el último, porque no hay control de versiones) ni la de \textbf{fallos} completa. Para la
+primera bastaría un campo de versión con bloqueo optimista en JPA (\texttt{@Version}); para la segunda, al menos dos
+réplicas siempre activas y el circuit breaker de la sección anterior.
+
+\subsection{Escalado horizontal y disponibilidad}
+
+Escalar horizontalmente es agregar copias del mismo servicio en vez de darle más CPU o memoria a una sola. Con una
+réplica, cada caída es tiempo sin servicio: en B2 el API dejó de responder mientras Docker reiniciaba el proceso. Con
+tres réplicas detrás del gateway, si una se cae, Nginx sigue mandando las peticiones a las otras dos y el usuario no
+ve la falla, siempre que el gateway deje de enviarle tráfico a la caída. La disponibilidad sube porque el sistema
+solo deja de responder si fallan todas las réplicas a la vez.
+
+Ese beneficio tiene límites en lo que desplegamos: las tres réplicas corren en la misma máquina (si cae la máquina,
+caen todas), comparten una sola base de datos (si cae \texttt{db-solicitudes}, ninguna réplica sirve) y hay un solo
+gateway. Para que escalar suba la disponibilidad de verdad, las réplicas tienen que estar en máquinas distintas y
+la base y el gateway también necesitan copias.

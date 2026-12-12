@@ -1,0 +1,20 @@
+% Autor: Luis Quintero
+\subsection{¿Por qué cada microservicio debe tener su propia base de datos?}
+
+Si los tres servicios compartieran una base, estarían acoplados por debajo aunque cada uno tenga su propio código:
+un cambio en la tabla \texttt{solicitudes} podría romper a otro servicio que la lea, una consulta pesada de uno
+haría lento al resto y no se podría desplegar ni escalar un servicio sin pensar en los otros. El patrón
+\textbf{database per service} resuelve eso: cada servicio es el único dueño de sus datos y los demás solo los
+obtienen por su API o por eventos. En nuestro sistema hay tres bases (\texttt{db-usuarios},
+\texttt{db-solicitudes} y \texttt{db-notificaciones}) y están en la red \texttt{datos}, a la que el gateway ni
+siquiera tiene acceso.
+
+B2 lo muestra con datos: cuando se detuvo \texttt{db-solicitudes}, resource-service respondió 500 (Problema \texttt{error-interno}), pero
+auth-service, que tiene su propia base, siguió respondiendo: es la columna «Código auth» de la tabla~\ref{tab:b2}.
+La falla quedó encerrada en un solo servicio.
+
+El precio es la consistencia. Ya no hay una transacción que cubra dos bases: si resource-service guarda la
+solicitud y notification-service está caído, la solicitud queda guardada y el aviso no. Hoy el sistema lo acepta y
+lo anota en el log; para el PFC habría que usar una saga o una cola de mensajes que reintente
+(sección~\ref{sec:patrones}). También se pierden los \emph{joins}: para mostrar el nombre del estudiante junto a su
+solicitud, resource-service tendría que pedirlo a auth-service o guardar una copia.
