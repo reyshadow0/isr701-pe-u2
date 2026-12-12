@@ -1,0 +1,31 @@
+% Generado por analysis/analizar.py: no editar a mano.
+\begin{table}[H]
+\centering
+\small
+\caption{Pruebas de los tres flujos con Postman (newman): códigos y latencia media $\pm$ desviación}
+\label{tab:pruebas}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{llccrr}
+\toprule
+Endpoint & Método & Esperado & Obtenido & n & Latencia (ms) \\
+\midrule
+\texttt{/api/auth/register} & POST & 201 & 201 & 5 & 270,6 $\pm$ 444,7 \\
+\texttt{/api/auth/login} & POST & 200 & 200 & 5 & 97,0 $\pm$ 64,4 \\
+\texttt{/api/auth/validate} & GET & 200 & 200 & 5 & 14,2 $\pm$ 18,9 \\
+\texttt{/api/auth/register} & POST & 201 & 201 & 5 & 71,2 $\pm$ 3,3 \\
+\texttt{/api/auth/login} & POST & 200 & 200 & 5 & 71,8 $\pm$ 5,4 \\
+\texttt{/api/v1/solicitudes} & GET & 401 & 401 & 5 & 5,0 $\pm$ 2,9 \\
+\texttt{/api/v1/solicitudes} & GET & 200 & 200 & 5 & 67,2 $\pm$ 132,4 \\
+\texttt{/api/v1/solicitudes} & POST & 201 & 201 & 5 & 106,0 $\pm$ 196,2 \\
+\texttt{/api/v1/solicitudes/\{idSolicitud\}} & GET & 200 & 200 & 5 & 9,4 $\pm$ 7,1 \\
+\texttt{/api/v1/solicitudes/\{idSolicitud\}} & PATCH & 403 & 403 & 5 & 9,2 $\pm$ 5,1 \\
+\texttt{/api/v1/solicitudes/\{idSolicitud\}} & PATCH & 200 & 200 & 5 & 25,4 $\pm$ 4,8 \\
+\texttt{/api/v1/solicitudes/\{idSolicitud\}} & PATCH & 409 & 409 & 5 & 9,2 $\pm$ 3,5 \\
+\texttt{/api/v1/solicitudes/\{idSolicitud\}} & GET & 404 & 404 & 5 & 7,2 $\pm$ 1,3 \\
+\texttt{/api/v1/solicitudes} & POST & 201 & 201 & 5 & 20,8 $\pm$ 8,6 \\
+\texttt{/api/notifications} & GET & 200 & 200 & 5 & 123,0 $\pm$ 253,3 \\
+\texttt{/api/notifications} & GET & 401 & 401 & 5 & 4,2 $\pm$ 1,6 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

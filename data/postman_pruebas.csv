@@ -1,0 +1,81 @@
+iteracion,peticion,metodo,ruta,codigo_esperado,codigo_obtenido,ms,pruebas_ok,pruebas_fallidas,equipo,usuario,fecha_hora
+1,1.1 Registrar estudiante,POST,/api/auth/register,201,201,1066,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,1.2 Iniciar sesión (obtener JWT),POST,/api/auth/login,200,200,212,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,1.3 Verificar el JWT,GET,/api/auth/validate,200,200,48,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,1.4 Registrar coordinador,POST,/api/auth/register,201,201,72,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,1.5 Iniciar sesión como coordinador,POST,/api/auth/login,200,200,70,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,2.1 Listar SIN token (rechazada),GET,/api/v1/solicitudes,401,401,10,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,2.2 Listar con token (listarSolicitudes),GET,/api/v1/solicitudes,200,200,304,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,2.3 Crear solicitud (crearSolicitud),POST,/api/v1/solicitudes,201,201,457,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,2.4 Consultar solicitud (obtenerSolicitud),GET,/api/v1/solicitudes/4b41b175-472e-4be4-bbf3-a125d0ebb0dd,200,200,22,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,2.5 Cambiar estado como estudiante (403),PATCH,/api/v1/solicitudes/4b41b175-472e-4be4-bbf3-a125d0ebb0dd,403,403,18,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,2.6 Cambiar estado como coordinador (cambiarEstadoSolicitud),PATCH,/api/v1/solicitudes/4b41b175-472e-4be4-bbf3-a125d0ebb0dd,200,200,29,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,2.7 Pasar a LISTA_PARA_PREDEFENSA sin reporte de similitud (409),PATCH,/api/v1/solicitudes/4b41b175-472e-4be4-bbf3-a125d0ebb0dd,409,409,15,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,2.8 Consultar una solicitud que no existe (404),GET,/api/v1/solicitudes/00000000-0000-0000-0000-000000000000,404,404,8,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,3.1 Crear solicitud,POST,/api/v1/solicitudes,201,201,36,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,3.2 Ver notificaciones de esa solicitud,GET,/api/notifications,200,200,576,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+1,3.3 Notificaciones SIN token (rechazada),GET,/api/notifications,401,401,6,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,1.1 Registrar estudiante,POST,/api/auth/register,201,201,78,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,1.2 Iniciar sesión (obtener JWT),POST,/api/auth/login,200,200,67,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,1.3 Verificar el JWT,GET,/api/auth/validate,200,200,7,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,1.4 Registrar coordinador,POST,/api/auth/register,201,201,72,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,1.5 Iniciar sesión como coordinador,POST,/api/auth/login,200,200,78,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,2.1 Listar SIN token (rechazada),GET,/api/v1/solicitudes,401,401,4,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,2.2 Listar con token (listarSolicitudes),GET,/api/v1/solicitudes,200,200,9,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,2.3 Crear solicitud (crearSolicitud),POST,/api/v1/solicitudes,201,201,18,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,2.4 Consultar solicitud (obtenerSolicitud),GET,/api/v1/solicitudes/33d67c0f-2764-4adc-9e2f-bfacf2b98342,200,200,6,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,2.5 Cambiar estado como estudiante (403),PATCH,/api/v1/solicitudes/33d67c0f-2764-4adc-9e2f-bfacf2b98342,403,403,9,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,2.6 Cambiar estado como coordinador (cambiarEstadoSolicitud),PATCH,/api/v1/solicitudes/33d67c0f-2764-4adc-9e2f-bfacf2b98342,200,200,21,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,2.7 Pasar a LISTA_PARA_PREDEFENSA sin reporte de similitud (409),PATCH,/api/v1/solicitudes/33d67c0f-2764-4adc-9e2f-bfacf2b98342,409,409,10,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,2.8 Consultar una solicitud que no existe (404),GET,/api/v1/solicitudes/00000000-0000-0000-0000-000000000000,404,404,9,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,3.1 Crear solicitud,POST,/api/v1/solicitudes,201,201,19,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,3.2 Ver notificaciones de esa solicitud,GET,/api/notifications,200,200,10,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+2,3.3 Notificaciones SIN token (rechazada),GET,/api/notifications,401,401,6,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,1.1 Registrar estudiante,POST,/api/auth/register,201,201,72,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,1.2 Iniciar sesión (obtener JWT),POST,/api/auth/login,200,200,74,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,1.3 Verificar el JWT,GET,/api/auth/validate,200,200,6,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,1.4 Registrar coordinador,POST,/api/auth/register,201,201,76,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,1.5 Iniciar sesión como coordinador,POST,/api/auth/login,200,200,77,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,2.1 Listar SIN token (rechazada),GET,/api/v1/solicitudes,401,401,5,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,2.2 Listar con token (listarSolicitudes),GET,/api/v1/solicitudes,200,200,8,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,2.3 Crear solicitud (crearSolicitud),POST,/api/v1/solicitudes,201,201,21,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,2.4 Consultar solicitud (obtenerSolicitud),GET,/api/v1/solicitudes/38dd8601-aec6-4f4c-899f-a9d86001fd6b,200,200,6,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,2.5 Cambiar estado como estudiante (403),PATCH,/api/v1/solicitudes/38dd8601-aec6-4f4c-899f-a9d86001fd6b,403,403,6,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,2.6 Cambiar estado como coordinador (cambiarEstadoSolicitud),PATCH,/api/v1/solicitudes/38dd8601-aec6-4f4c-899f-a9d86001fd6b,200,200,32,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,2.7 Pasar a LISTA_PARA_PREDEFENSA sin reporte de similitud (409),PATCH,/api/v1/solicitudes/38dd8601-aec6-4f4c-899f-a9d86001fd6b,409,409,7,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,2.8 Consultar una solicitud que no existe (404),GET,/api/v1/solicitudes/00000000-0000-0000-0000-000000000000,404,404,7,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,3.1 Crear solicitud,POST,/api/v1/solicitudes,201,201,17,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,3.2 Ver notificaciones de esa solicitud,GET,/api/notifications,200,200,16,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+3,3.3 Notificaciones SIN token (rechazada),GET,/api/notifications,401,401,3,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,1.1 Registrar estudiante,POST,/api/auth/register,201,201,70,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,1.2 Iniciar sesión (obtener JWT),POST,/api/auth/login,200,200,66,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,1.3 Verificar el JWT,GET,/api/auth/validate,200,200,5,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,1.4 Registrar coordinador,POST,/api/auth/register,201,201,68,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,1.5 Iniciar sesión como coordinador,POST,/api/auth/login,200,200,67,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,2.1 Listar SIN token (rechazada),GET,/api/v1/solicitudes,401,401,3,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,2.2 Listar con token (listarSolicitudes),GET,/api/v1/solicitudes,200,200,7,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,2.3 Crear solicitud (crearSolicitud),POST,/api/v1/solicitudes,201,201,18,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,2.4 Consultar solicitud (obtenerSolicitud),GET,/api/v1/solicitudes/269acc7b-c180-4a22-9373-b29b00382807,200,200,6,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,2.5 Cambiar estado como estudiante (403),PATCH,/api/v1/solicitudes/269acc7b-c180-4a22-9373-b29b00382807,403,403,6,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,2.6 Cambiar estado como coordinador (cambiarEstadoSolicitud),PATCH,/api/v1/solicitudes/269acc7b-c180-4a22-9373-b29b00382807,200,200,23,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,2.7 Pasar a LISTA_PARA_PREDEFENSA sin reporte de similitud (409),PATCH,/api/v1/solicitudes/269acc7b-c180-4a22-9373-b29b00382807,409,409,7,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,2.8 Consultar una solicitud que no existe (404),GET,/api/v1/solicitudes/00000000-0000-0000-0000-000000000000,404,404,6,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,3.1 Crear solicitud,POST,/api/v1/solicitudes,201,201,16,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,3.2 Ver notificaciones de esa solicitud,GET,/api/notifications,200,200,7,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+4,3.3 Notificaciones SIN token (rechazada),GET,/api/notifications,401,401,3,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,1.1 Registrar estudiante,POST,/api/auth/register,201,201,67,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,1.2 Iniciar sesión (obtener JWT),POST,/api/auth/login,200,200,66,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,1.3 Verificar el JWT,GET,/api/auth/validate,200,200,5,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,1.4 Registrar coordinador,POST,/api/auth/register,201,201,68,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,1.5 Iniciar sesión como coordinador,POST,/api/auth/login,200,200,67,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,2.1 Listar SIN token (rechazada),GET,/api/v1/solicitudes,401,401,3,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,2.2 Listar con token (listarSolicitudes),GET,/api/v1/solicitudes,200,200,8,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,2.3 Crear solicitud (crearSolicitud),POST,/api/v1/solicitudes,201,201,16,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,2.4 Consultar solicitud (obtenerSolicitud),GET,/api/v1/solicitudes/3b1b6289-b851-4d95-a579-d7f5fe2fa6f0,200,200,7,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,2.5 Cambiar estado como estudiante (403),PATCH,/api/v1/solicitudes/3b1b6289-b851-4d95-a579-d7f5fe2fa6f0,403,403,7,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,2.6 Cambiar estado como coordinador (cambiarEstadoSolicitud),PATCH,/api/v1/solicitudes/3b1b6289-b851-4d95-a579-d7f5fe2fa6f0,200,200,22,4,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,2.7 Pasar a LISTA_PARA_PREDEFENSA sin reporte de similitud (409),PATCH,/api/v1/solicitudes/3b1b6289-b851-4d95-a579-d7f5fe2fa6f0,409,409,7,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,2.8 Consultar una solicitud que no existe (404),GET,/api/v1/solicitudes/00000000-0000-0000-0000-000000000000,404,404,6,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,3.1 Crear solicitud,POST,/api/v1/solicitudes,201,201,16,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,3.2 Ver notificaciones de esa solicitud,GET,/api/notifications,200,200,6,3,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00
+5,3.3 Notificaciones SIN token (rechazada),GET,/api/notifications,401,401,3,2,0,cachyos-x8125,david_qr,2026-12-10T12:04:11.590-05:00

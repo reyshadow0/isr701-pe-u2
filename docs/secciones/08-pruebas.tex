@@ -1,0 +1,65 @@
+% Autor: Luis Quintero
+La colección \texttt{docs/api/FORM-TL-03.postman\_collection.json} actualiza la de FORM-TL-03 para el sistema
+contenerizado: entra siempre por el gateway (\texttt{\{\{baseUrl\}\}}), conserva automáticamente los tokens entre
+llamadas e incorpora pruebas en cada petición. Reúne en orden los tres flujos obligatorios de la guía en 16
+peticiones:
+
+\begin{enumerate}
+  \item \textbf{Flujo 1}: registrar un estudiante, iniciar sesión, verificar el JWT, y registrar e iniciar sesión
+        con un coordinador (necesario para autorizar cambios de estado).
+  \item \textbf{Flujo 2}: listar sin token (401), listar con token (200), crear (201), consultar por identificador
+        (200), intentar cambiar el estado como estudiante (403), cambiarlo como coordinador (200), intentar pasar a
+        \texttt{LISTA\_PARA\_PREDEFENSA} sin reporte de similitud (409) y consultar una solicitud inexistente
+        (404). Aunque la guía menciona «POST, PUT, DELETE», el contrato OpenAPI de FORM-TL-03 actualiza mediante
+        \texttt{PATCH} y no contempla borrado físico, por lo que el flujo respeta estrictamente el contrato.
+  \item \textbf{Flujo 3}: crear una nueva solicitud y comprobar en \texttt{notification-service} que se registró el
+        aviso \texttt{SOLICITUD\_CREADA}; por último, solicitar las notificaciones sin token (401).
+\end{enumerate}
+
+Cada petición ejecuta dos validaciones. La del \textbf{código de estado} se define en cada operación, mientras que
+la de \textbf{estructura} se evalúa a nivel de colección según el servicio que responde: los errores de
+\texttt{resource-service} y del gateway deben cumplir el esquema \emph{Problem Details} (RFC 9457) con
+\texttt{type}, \texttt{title}, \texttt{status} y \texttt{detail}; las respuestas exitosas de
+\texttt{resource-service}, el esquema directo del contrato (\texttt{Solicitud} o \texttt{PaginaSolicitudes}); y las
+de \texttt{auth-service} y \texttt{notification-service}, el sobre \texttt{status}, \texttt{data}, \texttt{message}
+y \texttt{timestamp}. Las peticiones de inicio de sesión almacenan los tokens y la de creación guarda el
+identificador para encadenar el flujo completo sin intervención manual.
+
+Para construir la tabla ejecuté la colección completa durante 5 iteraciones consecutivas con Newman dentro de la red
+\texttt{frontal} de Docker, dejando una pausa de 750~ms entre peticiones para no activar el límite de tasa del
+gateway. Los registros crudos de las 80 ejecuciones quedaron en \texttt{data/postman\_pruebas.csv}, a partir del
+cual el script de análisis generó la tabla~\ref{tab:pruebas}. El archivo JSON completo de Newman se descarta al
+terminar la corrida para no almacenar tokens ni credenciales temporales en el repositorio.
+
+\tablagenerada{pruebas.tex}
+
+En las 5 iteraciones ejecutadas (80 peticiones en total) se aprobaron las \textbf{220 de 220 aserciones} definidas
+(0 fallidas), y en los 16 pasos el código HTTP obtenido coincidió exactamente con el código esperado. El tiempo
+medio más alto se registró en la primera petición del flujo, \texttt{POST /api/auth/register} del estudiante
+($270{,}6 \pm 444{,}7$~ms), seguida por las primeras llamadas a \texttt{notification-service}
+($123{,}0 \pm 253{,}3$~ms) y a la creación en \texttt{resource-service} ($106{,}0 \pm 196{,}2$~ms). Esa dispersión
+inicial responde a dos factores: por un lado, el calentamiento en la primera iteración de cada contenedor JVM y la
+apertura inicial de conexiones con PostgreSQL; por otro, el costo deliberado del algoritmo \textbf{BCrypt} al
+calcular y verificar hashes de contraseña. Esto se aprecia con claridad en el registro y login del coordinador
+(pasos 1.4 y 1.5), donde con el servicio ya caliente las latencias se estabilizan de forma muy uniforme en
+$71{,}2 \pm 3{,}3$~ms y $71{,}8 \pm 5{,}4$~ms, muy por encima de las lecturas autenticadas con JWT en memoria
+($9{,}4 \pm 7{,}1$~ms al consultar una solicitud por ID) o de los rechazos inmediatos sin token ($4{,}2 \pm 1{,}6$~ms
+en notificaciones y $5{,}0 \pm 2{,}9$~ms en solicitudes), que el filtro corta con 401 sin tocar la base de datos.
+
+\IfFileExists{figuras/capturas/quintero-01-runner-postman.png}{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{capturas/quintero-01-runner-postman.png}
+    \caption{Ejecución completa de los tres flujos (16 peticiones) en el Collection Runner de Postman}
+    \label{fig:captura-runner-postman}
+  \end{figure}%
+}{}
+
+\IfFileExists{figuras/capturas/quintero-02-rechazo-401.png}{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{capturas/quintero-02-rechazo-401.png}
+    \caption{Verificación de rechazo 401 con formato Problem Details (RFC 9457) al consultar sin token JWT}
+    \label{fig:captura-rechazo-401}
+  \end{figure}%
+}{}
