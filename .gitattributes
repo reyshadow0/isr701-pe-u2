@@ -1,0 +1,3 @@
+# Los CSV crudos salen con LF en cualquier sistema, para que data/SHA256SUMS coincida al clonar
+data/** text eol=lf
+*.pdf binary

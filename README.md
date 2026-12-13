@@ -23,7 +23,7 @@ servicio principal en [`isr701-form-tl-03`](https://github.com/reyshadow0/isr701
 
 ## Video
 
-Video de la práctica (5–7 min, los cuatro integrantes): **(enlace pendiente)**
+Video de la práctica (5–7 min, los cuatro integrantes): <https://youtu.be/AyalrLSsHwc>
 
 ## Requisitos
 
