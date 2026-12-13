@@ -1,0 +1,13 @@
+% Autor: Luis Quintero
+\textbf{Pruebas funcionales y seguridad con JWT.} En las 5 iteraciones automatizadas con Newman sobre los tres
+flujos de extremo a extremo (80 peticiones a través del gateway) se superaron las 220 de 220 pruebas de código y
+estructura, confirmando la integración entre \texttt{auth-service}, \texttt{resource-service} y
+\texttt{notification-service}. Todas las rutas protegidas rechazaron el acceso sin credenciales con código 401 en
+los tiempos más bajos de toda la corrida ($4{,}2 \pm 1{,}6$~ms en \texttt{GET /api/notifications} y
+$5{,}0 \pm 2{,}9$~ms en \texttt{GET /api/v1/solicitudes}), al descartarse la petición en el filtro JWT antes de
+acceder a PostgreSQL; en contraste, las operaciones más lentas correspondieron al registro e inicio de sesión
+($270{,}6 \pm 444{,}7$~ms en el primer registro con arranque en frío y alrededor de $71$~ms estables en registro y
+login posteriores), debido al costo computacional intencional del hash BCrypt. De cara a llevar esta arquitectura al
+PFC en producción, queda pendiente restringir la asignación del rol \texttt{COORDINADOR} exclusivamente a un
+administrador (impidiendo el autorregistro con privilegios elevados), incorporar tokens de refresco con lista o
+mecanismo de revocación ante cierre de sesión y habilitar TLS en el borde del gateway.
