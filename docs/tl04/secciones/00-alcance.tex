@@ -1,0 +1,11 @@
+% Mario
+\section*{Alcance}
+
+El PFC es el sistema de gestión de pre-sustentaciones de la carrera de Software. Tomamos dos tablas del código de este
+repositorio: \texttt{solicitudes} (\texttt{resource-service}), con el expediente y su estado, y \texttt{notificaciones}
+(\texttt{notification-service}), con los avisos de cada cambio. Hoy cada una vive en un solo PostgreSQL. El esquema de
+este documento es una propuesta y todavía no está implementado. Con 10 a 12 estudiantes por periodo (RNF-01) un servidor
+aguanta la carga; repartimos los datos para que el sistema siga funcionando si cae un nodo.
+
+Usamos tres nodos: \textbf{N1}, servidor del campus Central, donde también corren el gateway y los servicios;
+\textbf{N2}, servidor del campus La María; y \textbf{N3}, en la nube.

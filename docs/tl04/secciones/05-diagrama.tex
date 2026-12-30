@@ -1,0 +1,54 @@
+% Mario
+\section{Diagrama de distribución}
+
+La figura~\ref{fig:distribucion} muestra qué guarda cada nodo y por dónde se copian los datos.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      font=\footnotesize,
+      nodo/.style={draw, rounded corners=3pt, minimum height=3.6cm},
+      lider/.style={draw, fill=blue!25, minimum width=1.5cm, minimum height=0.55cm},
+      copia/.style={draw, dashed, fill=white, minimum width=1.5cm, minimum height=0.55cm},
+      caja/.style={draw, fill=gray!12, minimum height=0.6cm, align=center},
+      raft/.style={{Latex}-{Latex}, thick, blue!60!black},
+      logica/.style={-{Latex}, thick, dashed, orange!80!black},
+      uso/.style={-{Latex}, thick},
+      et/.style={font=\scriptsize, text=black}]
+    % N1 también tiene los servicios y el gateway
+    \draw[rounded corners=3pt] (-2.4,1.8) rectangle (2.4,-4.3);
+    \node[nodo, minimum width=4.1cm] (n2) at (6.55,0) {};
+    \node[nodo, minimum width=4.1cm] (n3) at (12.7,0) {};
+    \foreach \x/\t in {0/{N1: campus Central}, 6.55/{N2: campus La María}, 12.7/{N3: nube}}
+      \node[anchor=north, font=\footnotesize\bfseries] at (\x,1.78) {\t};
+    \foreach \x in {-2.3, 4.55, 10.7} \node[anchor=west, et] at (\x,1.15) {CockroachDB};
+    % solicitudes
+    \node[lider] (sv1) at (-1.35,0.65) {$\Sv$}; \node[copia] (sc1) at (1.35,0.65) {$\Sc$};
+    \node[copia] (sv2) at (5.6,0.65) {$\Sv$}; \node[lider] (sc2) at (7.5,0.65) {$\Sc$};
+    \node[copia] (sv3) at (11.75,0.65) {$\Sv$}; \node[copia] (sc3) at (13.65,0.65) {$\Sc$};
+    % notificaciones
+    \foreach \x in {0.35, 4.55, 10.7} \node[anchor=west, et] at (\x,-0.5) {PostgreSQL 17};
+    \node[lider] (nr1) at (1.35,-1.05) {$\Nr$};
+    \node[copia] (nr2) at (5.6,-1.05) {$\Nr$}; \node[lider] (na2) at (7.5,-1.05) {$\Na$};
+    \node[copia] (na3) at (11.75,-1.05) {$\Na$};
+    % replicación
+    \draw[raft] (2.4,0.65) -- node[above, et] {Raft} node[below, et] {síncrona} (n2.west |- sv2);
+    \draw[raft] (n2.east |- sc2) -- node[above, et] {Raft} node[below, et] {síncrona} (n3.west |- sv3);
+    \draw[raft] (1.2,1.8) -- ++(0,0.4) -| node[pos=0.25, above, et] {Raft, síncrona} (n3.north);
+    \draw[logica] (nr1) -- node[above, et, pos=0.55] {lógica} node[below, et, pos=0.55] {asíncrona} (nr2);
+    \draw[logica] (na2) -- node[above, et, pos=0.55] {lógica} node[below, et, pos=0.55] {asíncrona} (na3);
+    % servicios y gateway, dentro de N1
+    \node[caja, font=\scriptsize\ttfamily, minimum width=1.5cm] (rs) at (-1.35,-2.45) {resource-\\service};
+    \node[caja, font=\scriptsize\ttfamily, minimum width=1.5cm] (ns) at (1.35,-2.45) {notification-\\service};
+    \node[caja, minimum width=2.6cm] (gw) at (0,-3.85) {Gateway (Nginx)};
+    \node[caja] (usr) at (9.85,-3.85) {Estudiante (internet) y coordinador (campus)};
+    \draw[uso] (rs) -- node[left, et, pos=0.35] {SQL} (sv1);
+    \draw[uso] (ns) -- node[right, et] {SQL} (nr1);
+    \draw[uso] (rs) -- node[above, et] {HTTP} (ns);
+    \draw[uso] (gw.north -| rs) ++(0.35,0) -- node[left, et] {HTTP} ([xshift=0.35cm]rs.south);
+    \draw[uso] (gw.north -| ns) ++(-0.35,0) -- node[right, et] {HTTP} ([xshift=-0.35cm]ns.south);
+    \draw[uso] (usr) -- node[above, et] {HTTP con JWT} (gw);
+  \end{tikzpicture}
+  \caption{Fragmentos y réplicas en los tres nodos. Relleno azul: líder. Borde punteado: copia.}
+  \label{fig:distribucion}
+\end{figure}

@@ -1,0 +1,68 @@
+\documentclass[10pt,a4paper]{article}
+
+\newcommand{\codigoactividad}{GA-TL-04}
+\newcommand{\nombreactividad}{Taller: esquema de fragmentación y replicación de BDD}
+\newcommand{\repositorio}{https://github.com/reyshadow0/isr701-pe-u2}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage[a4paper,margin=1.9cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{csquotes}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{referencias.bib}
+\usepackage[hidelinks]{hyperref}
+
+\setcounter{biburlnumpenalty}{100}
+\setcounter{biburlucpenalty}{100}
+\setcounter{biburllcpenalty}{100}
+\setlength{\parskip}{3pt}
+\renewcommand{\bibfont}{\footnotesize}
+\hypersetup{pdftitle={\codigoactividad: \nombreactividad}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Nombres de los fragmentos
+\newcommand{\Sv}{S_{\mathrm{vig}}}
+\newcommand{\Sc}{S_{\mathrm{cer}}}
+\newcommand{\Nr}{A_{\mathrm{rec}}}
+\newcommand{\Na}{A_{\mathrm{ant}}}
+
+% Cada sección es de un integrante. Si todavía falta, el documento compila igual.
+\newcommand{\falta}[1]{\par\textcolor{red}{[Falta la sección #1]}\par}
+
+\begin{document}
+
+\begin{center}
+  {\small UNIVERSIDAD TÉCNICA ESTATAL DE QUEVEDO · Facultad de Ciencias de la Computación · Carrera de Software\par}
+  \vspace{2pt}
+  {\small Aplicaciones Distribuidas (ISR-701) · Paralelo B · SPA 2026--2027 · Docente: Gleiston Cicerón Guerrero Ulloa, PhD\par}
+  \vspace{5pt}
+  {\Large\bfseries \codigoactividad{} · \nombreactividad\par}
+  \vspace{4pt}
+  {Grupo CLQR: Mario Castro Coello · Steffanny Loor Suárez · Luis Quintero Rico · Dayver Rivas Piloso\par}
+  {\small Enero de 2027 · \url{\repositorio}\par}
+\end{center}
+
+\InputIfFileExists{secciones/00-alcance.tex}{}{\falta{00-alcance}}
+\InputIfFileExists{secciones/01-consultas.tex}{}{\falta{01-consultas}}
+\InputIfFileExists{secciones/02-fragmentacion.tex}{}{\falta{02-fragmentacion}}
+\InputIfFileExists{secciones/03-asignacion.tex}{}{\falta{03-asignacion}}
+\InputIfFileExists{secciones/04-cap-pacelc.tex}{}{\falta{04-cap-pacelc}}
+\InputIfFileExists{secciones/05-diagrama.tex}{}{\falta{05-diagrama}}
+\InputIfFileExists{secciones/06-aportes-ia.tex}{}{\falta{06-aportes-ia}}
+
+\printbibliography[title={Referencias}]
+
+\end{document}
