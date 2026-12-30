@@ -111,7 +111,6 @@ pdflatex main
 /analysis/                  analizar.py, sumas.py, Dockerfile y graficos/ (los gráficos que genera el script)
 /docs/api/                  openapi.yaml (contrato de FORM-TL-03) y colección de Postman
 /docs/                      main.tex, secciones, referencias.bib, PDF
-/docs/tl04/                 taller GA-TL-04: fragmentación y replicación de la base (tiene su propio README)
 docker-compose.yml · .env.example · .gitignore · BITACORA.md
 ```
 

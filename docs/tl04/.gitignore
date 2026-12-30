@@ -1,9 +1,0 @@
-# Auxiliares de LaTeX (main.pdf sí se sube)
-*.aux
-*.bbl
-*.bcf
-*.blg
-*.log
-*.out
-*.run.xml
-*.synctex.gz
